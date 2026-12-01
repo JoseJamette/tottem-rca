@@ -21,7 +21,7 @@ Convenciones del documento:
 
 | Decisión | Elección | Motivo (traza a la memoria) |
 |---|---|---|
-| Orquestador | minikube, un nodo | Equipo personal de 16 GB; reloj único (4.2.4, Lamport) |
+| Orquestador | minikube, un nodo (6 CPU, 12 GB) | Equipo personal; reloj único (4.2.4, Lamport) |
 | Aplicación | 3 servicios FastAPI propios: gateway → orders → inventory | Control total de la instrumentación y de la inyección de fallos (4.2.2) |
 | Logs | JSON por stdout, una línea por evento, esquema de la tabla 9 | RF03 |
 | Correlación | Cabecera `X-Correlation-ID` (extremo a extremo) y `X-Request-ID` (por llamada) | RF02 |
@@ -42,8 +42,8 @@ prototipo invierte esa decisión:
 
 - El módulo LLM depende de una interfaz (`LLMProvider`) y el proveedor se elige en
   `.env` (`LLM_PROVIDER`).
-- **Por defecto se usa Ollama en local** con `qwen3:8b` (unos 6 GB de RAM,
-  cuantizado a 4 bits); `qwen3:4b` queda como alternativa si falta memoria.
+- **Por defecto se usa Ollama en local** con `qwen3:8b` (unos 5 GB cuantizado a 4
+  bits), que cabe en la GPU del equipo del autor; `qwen3:4b` queda como alternativa.
 - Se mantiene la opción de un servidor compatible con OpenAI (llama.cpp, LM Studio) y
   la de Anthropic, que no se usará en la evaluación.
 
@@ -55,14 +55,17 @@ Consecuencias técnicas:
    siempre el esquema y la métrica «validez de esquema» pasa a ser relevante.
 3. **Determinismo**: en local sí se fijan `temperature = 0` y una semilla, lo que
    debería mejorar la estabilidad entre repeticiones. Se sigue midiendo (RF13).
-4. **Recursos**: con 16 GB y sin GPU, el clúster (≈ 12 GB) y el modelo no caben a la
-   vez. El protocolo pasa a ser: escenarios → `rca snapshot` → `minikube stop` →
-   análisis sobre las instantáneas. Las instantáneas ya garantizan que el análisis es
-   idéntico al que se haría con el clúster encendido.
-5. **Tiempo**: en CPU un análisis puede tardar de uno a varios minutos. El RNF de
-   60 s por análisis probablemente no se cumpla; se medirá y se informará.
-6. **Razonamiento previo**: `OLLAMA_THINK=false` por defecto, por tiempo. Activarlo es
-   una variante que puede compararse (I8).
+4. **Recursos**: el equipo del autor (Windows 11 con WSL2, Intel Core Ultra 9 285H de
+   16 núcleos, 32 GB de RAM y NVIDIA RTX 5050 Laptop de 8 GB) admite a la vez minikube
+   (6 CPU, 12 GB) y el modelo en la GPU. Analizar sobre instantáneas con minikube
+   parado queda como opción para equipos con menos memoria; el RNF de 16 GB de la
+   memoria se mantiene como requisito mínimo del entorno del clúster.
+5. **Tiempo**: con el modelo en GPU se espera cumplir el RNF de 60 s por análisis; se
+   medirá en cada ejecución (`usage.duration_s`). Con `num_ctx = 16384` el modelo y su
+   caché ocupan cerca de los 8 GB de VRAM; si Ollama descarga capas a la CPU (se ve con
+   `ollama ps`), bajar `OLLAMA_NUM_CTX` a 8192, suficiente para 150 eventos.
+6. **Razonamiento previo**: `OLLAMA_THINK=false` por defecto. Con GPU es viable
+   activarlo; puede compararse como variante (I8).
 7. **Capacidad del modelo**: un modelo de 8B es mucho menos capaz que uno comercial.
    Esto aumenta la probabilidad de respuestas no fundamentadas y hace más interesante
    la comparación con la línea base B. Es una limitación que hay que declarar.
@@ -73,7 +76,7 @@ Consecuencias técnicas:
 |---|---|
 | 3.3.3, tabla 6 (fila LLM) | Opción: modelo local con Ollama (`qwen3:8b`, cuantizado). Alternativas: Claude Sonnet 5.5 por API, llama.cpp. Justificación: coste nulo, sin dependencia externa, datos locales, salida restringida por esquema JSON, versión del modelo fija (etiqueta y *digest* de Ollama) |
 | 3.3.3, párrafo tras la tabla 6 | Sustituir «se elige un modelo comercial accesible por API…» por la justificación anterior; los inconvenientes pasan a ser la menor capacidad del modelo y el tiempo de inferencia en CPU |
-| 4.1.3 RNF | «Envío exclusivo de datos sintéticos al servicio externo» deja de aplicar; revisar el límite de 60 s (medir y justificar) |
+| 4.1.3 RNF | «Envío exclusivo de datos sintéticos al servicio externo» deja de aplicar. «Un portátil sin GPU» → el equipo dispone de GPU para el modelo local (el clúster sigue limitado a 12 GB) |
 | 4.1.4, último párrafo de tecnologías | El modelo se ejecuta en local con Ollama, con decodificación restringida por esquema JSON |
 | 4.2.1 y figura 5 | El prototipo ya no se comunica con un servicio externo: el LLM corre en el equipo |
 | 4.2.5 | «La temperatura se fija en el valor más bajo admitido» → temperatura 0 y semilla fija; el identificador del modelo es la etiqueta y el *digest* de Ollama |
@@ -313,13 +316,15 @@ la evaluación (I7) se hacen después, en el equipo del autor.
 
 ### 7.1 Procedimiento de verificación previsto (fase final)
 
+0. En Windows, todo se ejecuta desde una terminal de WSL2 (Ubuntu) con Docker Desktop
+   integrado en WSL; Ollama puede seguir instalado en Windows (ver README).
 1. `make cluster` → `make build` → `make deploy-elastic` → `make deploy-app`.
 2. Prueba de humo: 20 rps durante 10 min, 0 % errores (H2).
 3. Buscar un `correlation_id` en Kibana y ver los tres servicios (H3).
 4. `make scenario S=E1 RUN=1` … para cada escenario; revisar síntomas (H4).
 5. `rca snapshot` de cada incidente; `rca correlate` y comprobar reducción > 90 % y
    presencia del evento causa (H5).
-6. `minikube stop`, `ollama pull qwen3:8b` y `rca analyze --all --runs 3 --source saved` (H6).
+6. `ollama pull qwen3:8b` y `rca analyze --all --runs 3 --source saved` (H6).
 7. `rca evaluate` (H7) y sesiones de usabilidad con `ui/`.
 
 ---
@@ -333,5 +338,5 @@ la evaluación (I7) se hacen después, en el equipo del autor.
 | Desfase entre el reloj del runner y el del clúster | t0 se toma con el reloj del equipo y minikube comparte reloj con el host; se registra también el instante de la respuesta de `kubectl` |
 | Ráfagas enormes desbordan el contexto | Agregación + recorte a 150 eventos + límite de tokens comprobado antes de enviar |
 | El modelo local no respeta el esquema | Validación estricta y métrica de validez de esquema; sin reintentos |
-| El modelo local no cabe en memoria junto al clúster | Análisis sobre instantáneas con minikube parado; `qwen3:4b` como alternativa |
+| El modelo no cabe en la VRAM y se ejecuta en parte en CPU | Comprobar con `ollama ps`; reducir `OLLAMA_NUM_CTX` o usar `qwen3:4b`; en último caso, analizar con minikube parado |
 | Rechazo del proveedor (refusal) | Se registra como `refused`; no se cambia de modelo en silencio (el identificador debe ser fijo) |

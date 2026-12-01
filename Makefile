@@ -1,6 +1,6 @@
 # Orquestación del prototipo tottem-rca. Ejecutar desde la raíz del repositorio.
 ECK_VERSION     ?= 2.16.1
-MINIKUBE_CPUS   ?= 4
+MINIKUBE_CPUS   ?= 6
 MINIKUBE_MEMORY ?= 12g
 PY              ?= python3
 

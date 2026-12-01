@@ -53,16 +53,21 @@ Copie `.env.example` a `.env` (no se versiona) y elija `LLM_PROVIDER`:
 | `anthropic` | De pago (opcional) | `ANTHROPIC_API_KEY=…` |
 | `replay` | — | `REPLAY_FILE=ruta/respuesta.json` (pruebas y demostraciones) |
 
-Con 16 GB de RAM y sin GPU, el modelo y el clúster no caben a la vez: primero se
-ejecutan los escenarios y se congelan los eventos (`rca snapshot --all`), después se
-para minikube (`minikube stop`) y se lanzan los análisis sobre las instantáneas.
-`qwen3:8b` necesita unos 6 GB; si el equipo va justo, `qwen3:4b` (unos 3 GB).
+`qwen3:8b` ocupa unos 5 GB y con una GPU de 8 GB se ejecuta entero en ella (compruébelo
+con `ollama ps`; si aparece parte en CPU, baje `OLLAMA_NUM_CTX` a 8192). En equipos sin
+GPU o con poca memoria: use `qwen3:4b`, o analice las instantáneas (`rca snapshot --all`)
+con minikube parado.
 
 También puede elegirse por orden: `rca analyze E2-01 --runs 3 --provider openai_compat`.
 Cada ejecución queda en `experiments/runs/<incidente>/<proveedor>__<modelo>/`, de
 modo que se pueden evaluar y comparar modelos por separado.
 
 ## Protocolo experimental (en minikube)
+
+En Windows, ejecute estas órdenes desde WSL2 (Ubuntu) con Docker Desktop integrado en
+WSL, e instale allí `minikube`, `kubectl` y `make`. Si Ollama está instalado en Windows,
+desde WSL se alcanza en `http://localhost:11434` con la red de WSL en modo `mirrored`;
+si no, use la IP del host (`ip route show default | awk '{print $3}'`) en `OLLAMA_BASE_URL`.
 
 ```bash
 make cluster eck build
@@ -75,7 +80,6 @@ make deploy-app       # aplicación + Locust a 20 rps
 
 make scenario S=E1 RUN=1        # … hasta RUN=5, y lo mismo con E2 y E3
 rca snapshot --all              # congela los eventos de cada incidente
-minikube stop                   # libera memoria para el modelo local
 ollama pull qwen3:8b
 rca correlate --all
 rca baseline --all --source saved
