@@ -72,7 +72,8 @@ def main() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1600, "height": 900},
-                                  device_scale_factor=2, timezone_id="UTC", extra_http_headers={"Authorization": f"Basic {auth}"})
+                                  device_scale_factor=2, timezone_id="UTC",
+                                  extra_http_headers={"Authorization": f"Basic {auth}"})
         page = ctx.new_page()
         cols = ["service.name", "log.level", "kind", "error_type", "upstream", "response_time_ms", "message"]
         shoot(page, discover_url("logs-app", start, end, "log.level:(WARN or ERROR)", cols),
