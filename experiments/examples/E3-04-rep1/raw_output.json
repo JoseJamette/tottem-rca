@@ -1,0 +1,25 @@
+{
+  "hipotesis": [
+    {
+      "rango": 1,
+      "componente": "orders",
+      "tipo_fallo": "latency",
+      "descripcion": "La latencia en orders causó timeouts en gateway y errores de conexión.",
+      "evidencias": ["ev-025", "ev-026", "ev-027", "ev-028", "ev-029", "ev-030", "ev-031", "ev-032", "ev-033", "ev-034", "ev-035", "ev-036", "ev-037", "ev-038", "ev-039", "ev-040", "ev-041", "ev-042", "ev-043", "ev-044", "ev-045", "ev-046", "ev-047", "ev-048", "ev-049", "ev-050", "ev-051", "ev-052", "ev-053", "ev-054", "ev-055", "ev-056", "ev-057", "ev-058", "ev-059", "ev-060", "ev-061", "ev-062", "ev-063", "ev-064", "ev-065", "ev-066", "ev-067", "ev-068", "ev-069", "ev-070", "ev-071", "ev-072", "ev-073", "ev-074", "ev-075", "ev-076", "ev-077", "ev-078", "ev-079", "ev-080", "ev-081", "ev-082", "ev-083", "ev-084", "ev-085", "ev-086", "ev-087", "ev-088", "ev-089", "ev-090", "ev-091", "ev-092", "ev-093", "ev-094", "ev-095", "ev-096", "ev-097", "ev-098", "ev-099", "ev-100", "ev-101", "ev-102", "ev-103", "ev-104"]
+    },
+    {
+      "rango": 2,
+      "componente": "orders",
+      "tipo_fallo": "capacity",
+      "descripcion": "La capacidad insuficiente en orders provocó que el HPA no pudiera escalar adecuadamente, lo que llevó a errores de conexión.",
+      "evidencias": ["ev-025", "ev-026", "ev-027", "ev-028", "ev-029", "ev-030", "ev-031", "ev-032", "ev-033", "ev-034", "ev-035", "ev-036", "ev-037", "ev-038", "ev-039", "ev-040", "ev-041", "ev-042", "ev-043", "ev-044", "ev-045", "ev-046", "ev-047", "ev-048", "ev-049", "ev-050", "ev-051", "ev-052", "ev-053", "ev-054", "ev-055", "ev-056", "ev-057", "ev-058", "ev-059", "ev-060", "ev-061", "ev-062", "ev-063", "ev-064", "ev-065", "ev-066", "ev-067", "ev-068", "ev-069", "ev-070", "ev-071", "ev-072", "ev-073", "ev-074", "ev-075", "ev-076", "ev-077", "ev-078", "ev-079", "ev-080", "ev-081", "ev-082", "ev-083", "ev-084", "ev-085", "ev-086", "ev-087", "ev-088", "ev-089", "ev-090", "ev-091", "ev-092", "ev-093", "ev-094", "ev-095", "ev-096", "ev-097", "ev-098", "ev-099", "ev-100", "ev-101", "ev-102", "ev-103", "ev-104"]
+    },
+    {
+      "rango": 3,
+      "componente": "orders",
+      "tipo_fallo": "crash",
+      "descripcion": "Un crash en orders provocó que los pods no se pudieran iniciar, lo que generó errores de conexión en gateway.",
+      "evidencias": ["ev-025", "ev-026", "ev-027", "ev-028", "ev-029", "ev-030", "ev-031", "ev-032", "ev-033", "ev-034", "ev-035", "ev-036", "ev-037", "ev-038", "ev-039", "ev-040", "ev-041", "ev-042", "ev-043", "ev-044", "ev-045", "ev-046", "ev-047", "ev-048", "ev-049", "ev-050", "ev-051", "ev-052", "ev-053", "ev-054", "ev-055", "ev-056", "ev-057", "ev-058", "ev-059", "ev-060", "ev-061", "ev-062", "ev-063", "ev-064", "ev-065", "ev-066", "ev-067", "ev-068", "ev-069", "ev-070", "ev-071", "ev-072", "ev-073", "ev-074", "ev-075", "ev-076", "ev-077", "ev-078", "ev-079", "ev-080", "ev-081", "ev-082", "ev-083", "ev-084", "ev-085", "ev-086", "ev-087", "ev-088", "ev-089", "ev-090", "ev-091", "ev-092", "ev-093", "ev-094", "ev-095", "ev-096", "ev-097", "ev-098", "ev-099", "ev-100", "ev-101", "ev-102", "ev-103", "ev-104"]
+    }
+  ],
+  "explicacion": "La causa raíz del incidente fue una latencia excesiva en el servicio orders, lo que provocó timeouts en gateway y errores de conexión. La latencia se observó en múltiples eventos de gateway y orders, donde se registraron tiempos de respuesta muy elevados. Además, los pods de orders no se podían iniciar correctamente, lo que generó errores de conexión en gateway. La latencia en orders se debe a un trabajo de CPU elevado, lo que provocó que el HPA no pudiera escalar adecuadamente. La latencia en orders se propagó a gateway, lo que generó errores de conexión y tiempos de respuesta elevados. La latencia en orders se observó en múltiples eventos de gateway

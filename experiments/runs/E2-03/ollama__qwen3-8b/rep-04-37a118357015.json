@@ -1,0 +1,215 @@
+{
+  "schema_version": "1",
+  "run_id": "37a118357015",
+  "incident_id": "E2-03",
+  "repetition": 4,
+  "created_at": "2026-12-01T20:02:03.783347Z",
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "served_model": "qwen3:8b",
+  "prompt_version": "1.0",
+  "prompt_sha256": "05d50e30773fafa2f0a1b31fa2c891cda9ea795430d08b2a2958995b33e4f352",
+  "system_prompt": "Eres un asistente de diagnóstico para ingenieros de operaciones (SRE) que atienden un incidente en una aplicación de microservicios desplegada sobre Kubernetes. Recibirás la arquitectura del sistema y la línea temporal de eventos de observabilidad (logs agregados y eventos del orquestador) alrededor del instante de la alerta. Tu tarea es proponer la causa raíz.\n\nReglas:\n1. Distingue la causa raíz (el fallo inicial) de los síntomas secundarios que ese fallo provoca en otros componentes.\n2. Razona con el orden temporal y con las dependencias entre servicios: un fallo se propaga hacia los servicios que invocan al componente afectado, no en sentido contrario. El campo \"upstream\" indica a qué servicio se estaba llamando cuando se produjo un error.\n3. Los eventos del orquestador (pods, réplicas, autoescalado, sondas) pueden ser causa o reacción; justifica cuál de las dos son.\n4. Propón exactamente tres hipótesis distintas, ordenadas por probabilidad (rango 1 = más probable).\n5. Cada hipótesis debe citar en \"evidencias\" al menos un identificador de evento (ev-NN) que la sustente. Usa únicamente identificadores que aparezcan en la línea temporal; no inventes eventos.\n6. \"componente\" debe ser uno de los servicios de la arquitectura. \"tipo_fallo\" debe ser: crash (caída o indisponibilidad del componente), latency (degradación del tiempo de respuesta), capacity (capacidad insuficiente o saturación por carga) u other (cualquier otro).\n7. En \"sintomas_secundarios\" enumera los identificadores de los eventos que consideras consecuencia del fallo y no su causa.\n8. \"explicacion\" justifica la hipótesis 1 en español, en 120 palabras como máximo, haciendo referencia a los eventos por su identificador.\n9. \"confianza\" es alta, media o baja según lo concluyente que sea la evidencia.\n",
+  "user_prompt": "## Arquitectura\n- gateway: Pasarela (servicio A). Recibe las compras de los clientes (POST /checkout) e invoca a orders. Invoca a: orders. Réplicas: 1.\n- orders: Pedidos (servicio B). Valida el pedido (trabajo de CPU) y consulta la disponibilidad a inventory. Invoca a: inventory. Réplicas: 1 a 3, con HorizontalPodAutoscaler por CPU (objetivo 70 % sobre 250m). Rechaza peticiones con 503 (evento overload) si tiene más de 40 en curso.\n- inventory: Inventario (servicio C). Devuelve la disponibilidad de un producto desde memoria. Invoca a: ninguno. Réplicas: 1.\n- Llamadas entre servicios: timeout de 2 s; hasta 2 reintentos (3 intentos) con espera exponencial de 0,1 s y 0,2 s, también ante 5xx.\n- Registro: Cada servicio registra un evento por petición entrante terminada (INFO correcta, WARN si tarda más de 1000 ms, ERROR si responde 5xx) y un evento ERROR por cada intento fallido de llamada saliente, con el servicio invocado en \"upstream\". Los eventos de Kubernetes (pods, réplicas, HPA, sondas) proceden del orquestador, no de la aplicación.\n- Plataforma: Kubernetes de un solo nodo (reloj común para todos los pods).\n\n## Incidente\nInstante de la alerta (t0): 2026-12-01T17:25:53.302234+00:00\nVentana analizada: de t0−120 s a t0+300 s. Los tiempos de la tabla son segundos relativos a t0.\nLos eventos repetidos están agregados: \"n\" es el número de eventos originales, \"inicio_s\" y \"fin_s\" el primero y el último. Las peticiones correctas con latencia normal se han omitido.\n\n## Línea temporal (32 eventos agregados a partir de 34197 eventos en bruto)\nid | inicio_s | fin_s | servicio | origen | nivel | tipo | error | upstream | n | lat_ms min/media/max | http | mensaje\nev-01 | -119.8 | -76.6 | orders | app | INFO | request | none | - | 42 | 7/7/15 | 200 | POST /orders completed\nev-02 | -116.7 | -116.7 | gateway | app | INFO | request | none | - | 1 | 13/13/13 | 200 | POST /checkout completed\nev-03 | -110.8 | -78.8 | gateway | app | INFO | request | none | - | 17 | 12/12/18 | 200 | POST /checkout completed\nev-04 | -70.5 | -38.5 | orders | app | INFO | request | none | - | 30 | 7/8/17 | 200 | POST /orders completed\nev-05 | -67.2 | -67.2 | gateway | app | INFO | request | none | - | 2 | 20/20/21 | 200 | POST /checkout completed\nev-06 | -59.8 | -56.2 | gateway | app | INFO | request | none | - | 3 | 12/12/12 | 200 | POST /checkout completed\nev-07 | -49.5 | -38.8 | gateway | app | INFO | request | none | - | 5 | 12/12/13 | 200 | POST /checkout completed\nev-08 | -32.8 | -0.5 | orders | app | INFO | request | none | - | 48 | 7/7/14 | 200 | POST /orders completed\nev-09 | -32.8 | -12.5 | gateway | app | INFO | request | none | - | 12 | 12/13/17 | 200 | POST /checkout completed\nev-10 | -5.8 | -0.8 | gateway | app | INFO | request | none | - | 4 | 12/13/15 | 200 | POST /checkout completed\nev-11 | +2.2 | +182.0 | gateway | app | ERROR | upstream_error | timeout | orders | 1139 | 2000/2003/2106 | 504 | Timeout calling orders /orders (attempt 1/3)\nev-12 | +2.2 | +182.1 | orders | app | ERROR | upstream_error | timeout | inventory | 3380 | 2000/2009/2204 | 504 | Timeout calling inventory /stock/sku-034 (attempt 1/3)\nev-13 | +2.7 | +182.5 | inventory | app | WARN | slow_request | none | - | 3380 | 2499/2501/2541 | 200 | GET /stock/sku-034 completed slowly in 2500 ms\nev-14 | +4.5 | +180.2 | gateway | app | ERROR | request_failed | http_5xx | orders | 1563 | 303/1176/4361 | 503 | POST /checkout failed with 503 (http_5xx)\nev-15 | +4.5 | +180.2 | gateway | app | ERROR | upstream_error | http_5xx | orders | 4448 | 1/4/168 | 503 | HTTP 503 from orders /orders (attempt 3/3)\nev-16 | +4.5 | +180.2 | orders | app | WARN | overload | overload | - | 4448 | 0/0/0 | 503 | Rejected POST /orders: 40 requests in flight (limit 40)\nev-17 | +6.5 | +182.1 | orders | app | ERROR | request_failed | timeout | inventory | 1118 | 6305/6330/6709 | 504 | POST /orders failed with 504 (timeout)\nev-18 | +9.2 | +36.7 | gateway | app | ERROR | request_failed | timeout | orders | 39 | 2306/3898/4313 | 504 | POST /checkout failed with 504 (timeout)\nev-19 | +42.7 | +181.1 | gateway | app | ERROR | request_failed | timeout | orders | 252 | 2304/3339/6320 | 504 | POST /checkout failed with 504 (timeout)\nev-20 | +180.3 | +299.9 | orders | app | INFO | request | none | - | 2211 | 7/26/802 | 200 | POST /orders completed\nev-21 | +180.3 | +299.9 | gateway | app | INFO | request | none | - | 2140 | 12/34/945 | 200 | POST /checkout completed\nev-22 | +180.3 | +182.8 | gateway | app | WARN | slow_request | none | - | 13 | 2123/2785/4784 | 200 | POST /checkout completed slowly in 2123 ms\nev-23 | +180.6 | +182.8 | orders | app | WARN | slow_request | none | - | 21 | 2381/3032/5035 | 200 | POST /orders completed slowly in 2590 ms\nev-24 | +180.7 | +196.5 | inventory | app | INFO | request | none | - | 21 | 2/2/4 | 200 | GET /stock/sku-008 completed\nev-25 | +212.1 | +213.7 | inventory | app | INFO | request | none | - | 3 | 2/2/2 | 200 | GET /stock/sku-033 completed\nev-26 | +220.3 | +221.7 | inventory | app | INFO | request | none | - | 2 | 2/2/3 | 200 | GET /stock/sku-025 completed\nev-27 | +232.5 | +239.8 | inventory | app | INFO | request | none | - | 4 | 2/2/3 | 200 | GET /stock/sku-012 completed\nev-28 | +247.5 | +251.2 | inventory | app | INFO | request | none | - | 2 | 2/2/2 | 200 | GET /stock/sku-037 completed\nev-29 | +257.3 | +265.4 | inventory | app | INFO | request | none | - | 3 | 2/3/4 | 200 | GET /stock/sku-031 completed\nev-30 | +273.5 | +278.1 | inventory | app | INFO | request | none | - | 5 | 2/2/3 | 200 | GET /stock/sku-033 completed\nev-31 | +287.5 | +287.5 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-032 completed\nev-32 | +295.7 | +295.7 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-003 completed\n\nPropón la causa raíz siguiendo las reglas y el formato de respuesta indicados.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "hipotesis": {
+        "type": "array",
+        "description": "Exactamente tres hipótesis de causa raíz, ordenadas por rango (1 = más probable).",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rango": {
+              "type": "integer",
+              "description": "1, 2 o 3"
+            },
+            "componente": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "orders",
+                "inventory"
+              ]
+            },
+            "tipo_fallo": {
+              "type": "string",
+              "enum": [
+                "crash",
+                "latency",
+                "capacity",
+                "other"
+              ]
+            },
+            "descripcion": {
+              "type": "string",
+              "description": "Una frase que resume la hipótesis."
+            },
+            "evidencias": {
+              "type": "array",
+              "description": "Identificadores ev-NN de la línea temporal que sustentan la hipótesis.",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "rango",
+            "componente",
+            "tipo_fallo",
+            "descripcion",
+            "evidencias"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "explicacion": {
+        "type": "string",
+        "description": "Explicación breve en español de la hipótesis 1."
+      },
+      "sintomas_secundarios": {
+        "type": "array",
+        "description": "Identificadores ev-NN que son consecuencia del fallo y no su causa.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confianza": {
+        "type": "string",
+        "enum": [
+          "alta",
+          "media",
+          "baja"
+        ]
+      }
+    },
+    "required": [
+      "hipotesis",
+      "explicacion",
+      "sintomas_secundarios",
+      "confianza"
+    ],
+    "additionalProperties": false
+  },
+  "provider_params": {
+    "model": "qwen3:8b",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 10240,
+    "num_predict": 2048,
+    "think": false,
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "raw_output": "{\n  \"hipotesis\": [\n    {\n      \"rango\": 1,\n      \"componente\": \"inventory\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El servicio inventory está experimentando una degradación en el tiempo de respuesta, lo que está causando timeouts en las llamadas salientes desde orders y, posteriormente, en gateway.\",\n      \"evidencias\": [\"ev-13\", \"ev-12\", \"ev-11\", \"ev-14\", \"ev-15\", \"ev-17\", \"ev-18\", \"ev-19\", \"ev-23\", \"ev-24\", \"ev-25\", \"ev-26\", \"ev-27\", \"ev-28\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\"]\n    },\n    {\n      \"rango\": 2,\n      \"componente\": \"orders\",\n      \"tipo_fallo\": \"capacity\",\n      \"descripcion\": \"El servicio orders está saturado debido a una alta carga de peticiones, lo que está causando rechazos con 503 y timeouts en las llamadas salientes a inventory.\",\n      \"evidencias\": [\"ev-16\", \"ev-17\", \"ev-18\", \"ev-19\", \"ev-23\"]\n    },\n    {\n      \"rango\": 3,\n      \"componente\": \"gateway\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El gateway está experimentando una degradación en el tiempo de respuesta, lo que está causando timeouts en las peticiones de los clientes.\",\n      \"evidencias\": [\"ev-11\", \"ev-14\", \"ev-15\", \"ev-18\", \"ev-19\", \"ev-22\"]\n    }\n  ],\n  \"explicacion\": \"La causa raíz más probable es una degradación en el tiempo de respuesta del servicio inventory (ev-13), que está causando timeouts en las llamadas salientes desde orders (ev-12) y, posteriormente, en gateway (ev-11). Esta latencia se propaga hacia los servicios que invocan a inventory, incluyendo orders y gateway, lo que resulta en timeouts y rechazos de peticiones. La alta latencia en inventory también está causando que orders tarde más en completar las peticiones, lo que se refleja en la latencia de gateway (ev-22).\",\n  \"sintomas_secundarios\": [\"ev-11\", \"ev-12\", \"ev-14\", \"ev-15\", \"ev-17\", \"ev-18\", \"ev-19\", \"ev-22\", \"ev-23\"],\n  \"confianza\": \"alta\"\n}",
+  "stop_reason": "stop",
+  "parsed_output": {
+    "hipotesis": [
+      {
+        "rango": 1,
+        "componente": "inventory",
+        "tipo_fallo": "latency",
+        "descripcion": "El servicio inventory está experimentando una degradación en el tiempo de respuesta, lo que está causando timeouts en las llamadas salientes desde orders y, posteriormente, en gateway.",
+        "evidencias": [
+          "ev-13",
+          "ev-12",
+          "ev-11",
+          "ev-14",
+          "ev-15",
+          "ev-17",
+          "ev-18",
+          "ev-19",
+          "ev-23",
+          "ev-24",
+          "ev-25",
+          "ev-26",
+          "ev-27",
+          "ev-28",
+          "ev-29",
+          "ev-30",
+          "ev-31",
+          "ev-32"
+        ]
+      },
+      {
+        "rango": 2,
+        "componente": "orders",
+        "tipo_fallo": "capacity",
+        "descripcion": "El servicio orders está saturado debido a una alta carga de peticiones, lo que está causando rechazos con 503 y timeouts en las llamadas salientes a inventory.",
+        "evidencias": [
+          "ev-16",
+          "ev-17",
+          "ev-18",
+          "ev-19",
+          "ev-23"
+        ]
+      },
+      {
+        "rango": 3,
+        "componente": "gateway",
+        "tipo_fallo": "latency",
+        "descripcion": "El gateway está experimentando una degradación en el tiempo de respuesta, lo que está causando timeouts en las peticiones de los clientes.",
+        "evidencias": [
+          "ev-11",
+          "ev-14",
+          "ev-15",
+          "ev-18",
+          "ev-19",
+          "ev-22"
+        ]
+      }
+    ],
+    "explicacion": "La causa raíz más probable es una degradación en el tiempo de respuesta del servicio inventory (ev-13), que está causando timeouts en las llamadas salientes desde orders (ev-12) y, posteriormente, en gateway (ev-11). Esta latencia se propaga hacia los servicios que invocan a inventory, incluyendo orders y gateway, lo que resulta en timeouts y rechazos de peticiones. La alta latencia en inventory también está causando que orders tarde más en completar las peticiones, lo que se refleja en la latencia de gateway (ev-22).",
+    "sintomas_secundarios": [
+      "ev-11",
+      "ev-12",
+      "ev-14",
+      "ev-15",
+      "ev-17",
+      "ev-18",
+      "ev-19",
+      "ev-22",
+      "ev-23"
+    ],
+    "confianza": "alta"
+  },
+  "validation": {
+    "status": "grounded",
+    "issues": [],
+    "cited_ids": [
+      "ev-13",
+      "ev-12",
+      "ev-11",
+      "ev-14",
+      "ev-15",
+      "ev-17",
+      "ev-18",
+      "ev-19",
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-26",
+      "ev-27",
+      "ev-28",
+      "ev-29",
+      "ev-30",
+      "ev-31",
+      "ev-32",
+      "ev-16",
+      "ev-22"
+    ],
+    "missing_ids": []
+  },
+  "usage": {
+    "input_tokens": 2977,
+    "output_tokens": 634,
+    "duration_s": 61.69
+  },
+  "timeline_stats": {
+    "raw_events": 34197,
+    "after_filter": 24358,
+    "aggregated": 32,
+    "in_timeline": 32,
+    "truncated": 0
+  },
+  "error": null
+}

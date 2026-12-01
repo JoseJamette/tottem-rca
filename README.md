@@ -89,6 +89,11 @@ rca evaluate                    # experiments/results/<proveedor>__<modelo>/summ
 
 ## Estado
 
-El código está implementado y probado con pruebas unitarias y datos sintéticos.
-El despliegue en minikube, la calibración de los escenarios y la evaluación con
-modelos reales están pendientes (ver la tabla de hitos en `docs/plan.md`).
+Desplegado y evaluado en minikube el 1-12-2026: 15 incidentes reales (E1–E3 × 5) y
+75 análisis con `qwen3:8b` en local. Resultados, procedimiento y observaciones en
+[`experiments/RESULTS.md`](experiments/RESULTS.md); capturas reales en `docs/screens/`.
+
+En Windows sin WSL se puede seguir el protocolo desde PowerShell: con minikube en
+*runtime* containerd, construya las imágenes con Docker Desktop y cárguelas con
+`minikube image load tottem/<servicio>:dev`, y ejecute las repeticiones con
+`.\scenarios\run_all.ps1`.

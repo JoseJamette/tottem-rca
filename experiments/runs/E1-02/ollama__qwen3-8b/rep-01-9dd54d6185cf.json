@@ -1,0 +1,344 @@
+{
+  "schema_version": "1",
+  "run_id": "9dd54d6185cf",
+  "incident_id": "E1-02",
+  "repetition": 1,
+  "created_at": "2026-12-01T19:24:46.085435Z",
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "served_model": "qwen3:8b",
+  "prompt_version": "1.0",
+  "prompt_sha256": "9b59c9308adffb41af85a66b7393d40290bc8f4af00961367f601c81d0368f52",
+  "system_prompt": "Eres un asistente de diagnóstico para ingenieros de operaciones (SRE) que atienden un incidente en una aplicación de microservicios desplegada sobre Kubernetes. Recibirás la arquitectura del sistema y la línea temporal de eventos de observabilidad (logs agregados y eventos del orquestador) alrededor del instante de la alerta. Tu tarea es proponer la causa raíz.\n\nReglas:\n1. Distingue la causa raíz (el fallo inicial) de los síntomas secundarios que ese fallo provoca en otros componentes.\n2. Razona con el orden temporal y con las dependencias entre servicios: un fallo se propaga hacia los servicios que invocan al componente afectado, no en sentido contrario. El campo \"upstream\" indica a qué servicio se estaba llamando cuando se produjo un error.\n3. Los eventos del orquestador (pods, réplicas, autoescalado, sondas) pueden ser causa o reacción; justifica cuál de las dos son.\n4. Propón exactamente tres hipótesis distintas, ordenadas por probabilidad (rango 1 = más probable).\n5. Cada hipótesis debe citar en \"evidencias\" al menos un identificador de evento (ev-NN) que la sustente. Usa únicamente identificadores que aparezcan en la línea temporal; no inventes eventos.\n6. \"componente\" debe ser uno de los servicios de la arquitectura. \"tipo_fallo\" debe ser: crash (caída o indisponibilidad del componente), latency (degradación del tiempo de respuesta), capacity (capacidad insuficiente o saturación por carga) u other (cualquier otro).\n7. En \"sintomas_secundarios\" enumera los identificadores de los eventos que consideras consecuencia del fallo y no su causa.\n8. \"explicacion\" justifica la hipótesis 1 en español, en 120 palabras como máximo, haciendo referencia a los eventos por su identificador.\n9. \"confianza\" es alta, media o baja según lo concluyente que sea la evidencia.\n",
+  "user_prompt": "## Arquitectura\n- gateway: Pasarela (servicio A). Recibe las compras de los clientes (POST /checkout) e invoca a orders. Invoca a: orders. Réplicas: 1.\n- orders: Pedidos (servicio B). Valida el pedido (trabajo de CPU) y consulta la disponibilidad a inventory. Invoca a: inventory. Réplicas: 1 a 3, con HorizontalPodAutoscaler por CPU (objetivo 70 % sobre 250m). Rechaza peticiones con 503 (evento overload) si tiene más de 40 en curso.\n- inventory: Inventario (servicio C). Devuelve la disponibilidad de un producto desde memoria. Invoca a: ninguno. Réplicas: 1.\n- Llamadas entre servicios: timeout de 2 s; hasta 2 reintentos (3 intentos) con espera exponencial de 0,1 s y 0,2 s, también ante 5xx.\n- Registro: Cada servicio registra un evento por petición entrante terminada (INFO correcta, WARN si tarda más de 1000 ms, ERROR si responde 5xx) y un evento ERROR por cada intento fallido de llamada saliente, con el servicio invocado en \"upstream\". Los eventos de Kubernetes (pods, réplicas, HPA, sondas) proceden del orquestador, no de la aplicación.\n- Plataforma: Kubernetes de un solo nodo (reloj común para todos los pods).\n\n## Incidente\nInstante de la alerta (t0): 2026-12-01T16:42:08.637869+00:00\nVentana analizada: de t0−120 s a t0+300 s. Los tiempos de la tabla son segundos relativos a t0.\nLos eventos repetidos están agregados: \"n\" es el número de eventos originales, \"inicio_s\" y \"fin_s\" el primero y el último. Las peticiones correctas con latencia normal se han omitido.\n\n## Línea temporal (66 eventos agregados a partir de 27612 eventos en bruto)\nid | inicio_s | fin_s | servicio | origen | nivel | tipo | error | upstream | n | lat_ms min/media/max | http | mensaje\nev-01 | -119.6 | -82.6 | gateway | app | INFO | request | none | - | 48 | 15/18/36 | 200 | POST /checkout completed\nev-02 | -119.6 | -84.6 | orders | app | INFO | request | none | - | 36 | 11/14/33 | 200 | POST /orders completed\nev-03 | -115.7 | -105.7 | inventory | app | INFO | request | none | - | 7 | 1/1/1 | 200 | GET /stock/sku-027 completed\nev-04 | -100.7 | -96.7 | inventory | app | INFO | request | none | - | 4 | 1/1/1 | 200 | GET /stock/sku-018 completed\nev-05 | -91.7 | -90.7 | inventory | app | INFO | request | none | - | 2 | 1/1/1 | 200 | GET /stock/sku-020 completed\nev-06 | -85.7 | -74.6 | inventory | app | INFO | request | none | - | 10 | 1/1/1 | 200 | GET /stock/sku-028 completed\nev-07 | -74.6 | -54.6 | orders | app | INFO | request | none | - | 11 | 11/11/13 | 200 | POST /orders completed\nev-08 | -74.6 | -49.6 | gateway | app | INFO | request | none | - | 24 | 15/16/21 | 200 | POST /checkout completed\nev-09 | -68.7 | -54.7 | inventory | app | INFO | request | none | - | 11 | 1/1/1 | 200 | GET /stock/sku-017 completed\nev-10 | -49.6 | -49.6 | orders | app | INFO | request | none | - | 2 | 13/14/15 | 200 | POST /orders completed\nev-11 | -46.5 | -35.5 | inventory | app | INFO | request | none | - | 7 | 1/1/1 | 200 | GET /stock/sku-044 completed\nev-12 | -41.6 | -19.6 | gateway | app | INFO | request | none | - | 17 | 15/15/17 | 200 | POST /checkout completed\nev-13 | -37.6 | -19.6 | orders | app | INFO | request | none | - | 11 | 11/11/12 | 200 | POST /orders completed\nev-14 | -29.7 | -26.7 | inventory | app | INFO | request | none | - | 2 | 1/1/1 | 200 | GET /stock/sku-049 completed\nev-15 | -21.7 | -13.7 | inventory | app | INFO | request | none | - | 7 | 1/1/1 | 200 | GET /stock/sku-035 completed\nev-16 | -14.6 | -1.6 | gateway | app | INFO | request | none | - | 25 | 15/19/34 | 200 | POST /checkout completed\nev-17 | -4.5 | -0.7 | inventory | app | INFO | request | none | - | 2 | 1/1/1 | 200 | GET /stock/sku-046 completed\nev-18 | -2.6 | -1.6 | orders | app | INFO | request | none | - | 8 | 11/17/31 | 200 | POST /orders completed\nev-19 | +0.2 | +0.2 | inventory | k8s | INFO | k8s:ScalingReplicaSet | none | - | 1 | - | - | Scaled down replica set inventory-8c8d59b85 from 1 to 0\nev-20 | +0.2 | +0.2 | inventory | k8s | INFO | k8s:SuccessfulDelete | none | - | 1 | - | - | Deleted pod: inventory-8c8d59b85-56ctt\nev-21 | +0.2 | +0.2 | inventory | k8s | INFO | k8s:Killing | none | - | 1 | - | - | Stopping container inventory\nev-22 | +0.2 | +95.5 | orders | app | ERROR | upstream_error | connection_refused | inventory | 138 | 1/414/1034 | 503 | Connection refused calling inventory /stock/sku-019 (attempt 1/3)\nev-23 | +0.3 | +0.3 | inventory | app | INFO | lifecycle | none | - | 1 | - | - | inventory stopping\nev-24 | +0.5 | +0.6 | orders | app | ERROR | request_failed | connection_refused | inventory | 2 | 312/323/334 | 503 | POST /orders failed with 503 (connection_refused)\nev-25 | +0.5 | +96.3 | gateway | app | ERROR | upstream_error | http_5xx | orders | 2027 | 1/2/336 | 503 | HTTP 503 from orders /orders (attempt 1/3)\nev-26 | +2.3 | +96.9 | gateway | app | ERROR | upstream_error | timeout | orders | 639 | 2000/2002/2019 | 504 | Timeout calling orders /orders (attempt 1/3)\nev-27 | +2.6 | +97.0 | orders | app | ERROR | request_failed | timeout | inventory | 600 | 2307/6000/6341 | 504 | POST /orders failed with 504 (timeout)\nev-28 | +2.6 | +97.0 | orders | app | ERROR | upstream_error | timeout | inventory | 1747 | 1999/2001/2037 | 504 | Timeout calling inventory /stock/sku-024 (attempt 3/3)\nev-29 | +4.8 | +96.3 | orders | app | WARN | overload | overload | - | 2025 | 0/0/0 | 503 | Rejected POST /orders: 40 requests in flight (limit 40)\nev-30 | +4.8 | +96.3 | gateway | app | ERROR | request_failed | http_5xx | orders | 736 | 303/1035/4325 | 503 | POST /checkout failed with 503 (http_5xx)\nev-31 | +4.8 | +96.6 | gateway | app | ERROR | request_failed | timeout | orders | 148 | 2304/5164/6318 | 504 | POST /checkout failed with 504 (timeout)\nev-32 | +13.5 | +16.4 | orders | app | ERROR | request_failed | connection_refused | inventory | 3 | 4305/4976/5312 | 503 | POST /orders failed with 503 (connection_refused)\nev-33 | +34.4 | +36.4 | orders | app | ERROR | request_failed | connection_refused | inventory | 2 | 5315/5324/5332 | 503 | POST /orders failed with 503 (connection_refused)\nev-34 | +46.4 | +46.4 | orders | app | ERROR | request_failed | connection_refused | inventory | 1 | 4306/4306/4306 | 503 | POST /orders failed with 503 (connection_refused)\nev-35 | +52.4 | +55.4 | orders | app | ERROR | request_failed | connection_refused | inventory | 2 | 4305/4306/4306 | 503 | POST /orders failed with 503 (connection_refused)\nev-36 | +61.5 | +61.5 | orders | app | ERROR | request_failed | connection_refused | inventory | 1 | 4306/4306/4306 | 503 | POST /orders failed with 503 (connection_refused)\nev-37 | +70.4 | +73.4 | orders | app | ERROR | request_failed | connection_refused | inventory | 3 | 4307/4980/5323 | 503 | POST /orders failed with 503 (connection_refused)\nev-38 | +87.4 | +88.5 | orders | app | ERROR | request_failed | connection_refused | inventory | 2 | 4307/4818/5329 | 503 | POST /orders failed with 503 (connection_refused)\nev-39 | +90.3 | +90.3 | inventory | k8s | INFO | k8s:ScalingReplicaSet | none | - | 1 | - | - | Scaled up replica set inventory-8c8d59b85 from 0 to 1\nev-40 | +90.3 | +90.3 | inventory | k8s | INFO | k8s:SuccessfulCreate | none | - | 1 | - | - | Created pod: inventory-8c8d59b85-ghqbz\nev-41 | +90.3 | +90.3 | inventory | k8s | INFO | k8s:Scheduled | none | - | 1 | - | - | Successfully assigned app/inventory-8c8d59b85-ghqbz to minikube\nev-42 | +90.7 | +90.7 | inventory | k8s | INFO | k8s:Pulled | none | - | 1 | - | - | Container image \"tottem/inventory:dev\" already present on machine and can be accessed by the pod\nev-43 | +90.7 | +90.7 | inventory | k8s | INFO | k8s:Created | none | - | 1 | - | - | Container created\nev-44 | +90.8 | +90.8 | inventory | k8s | INFO | k8s:Started | none | - | 1 | - | - | Container started\nev-45 | +90.8 | +91.1 | inventory | k8s | WARN | k8s:Unhealthy | none | - | 2 | - | - | Readiness probe failed: Get \"http://10.244.0.16:8000/healthz\": dial tcp 10.244.0.16:8000: connect: connection refused\nev-46 | +91.9 | +91.9 | inventory | app | INFO | lifecycle | none | - | 1 | - | - | inventory started\nev-47 | +96.5 | +126.6 | inventory | app | INFO | request | none | - | 25 | 1/1/12 | 200 | GET /stock/sku-037 completed\nev-48 | +96.5 | +97.0 | orders | app | WARN | slow_request | none | - | 31 | 1018/3082/5344 | 200 | POST /orders completed slowly in 3123 ms\nev-49 | +96.6 | +97.1 | gateway | app | WARN | slow_request | none | - | 12 | 1020/2674/4316 | 200 | POST /checkout completed slowly in 3221 ms\nev-50 | +96.8 | +96.9 | orders | app | INFO | request | none | - | 4 | 14/42/52 | 200 | POST /orders completed\nev-51 | +96.9 | +100.8 | gateway | app | INFO | request | none | - | 6 | 25/40/56 | 200 | POST /checkout completed\nev-52 | +112.8 | +112.9 | orders | app | INFO | request | none | - | 4 | 20/30/48 | 200 | POST /orders completed\nev-53 | +112.8 | +112.9 | gateway | app | INFO | request | none | - | 4 | 23/36/51 | 200 | POST /checkout completed\nev-54 | +135.1 | +146.8 | inventory | app | INFO | request | none | - | 11 | 1/1/1 | 200 | GET /stock/sku-001 completed\nev-55 | +153.7 | +153.8 | inventory | app | INFO | request | none | - | 2 | 1/1/1 | 200 | GET /stock/sku-006 completed\nev-56 | +159.7 | +159.7 | inventory | app | INFO | request | none | - | 1 | 1/1/1 | 200 | GET /stock/sku-033 completed\nev-57 | +161.6 | +161.6 | gateway | app | INFO | request | none | - | 1 | 20/20/20 | 200 | POST /checkout completed\nev-58 | +161.6 | +161.6 | orders | app | INFO | request | none | - | 1 | 18/18/18 | 200 | POST /orders completed\nev-59 | +167.8 | +232.6 | inventory | app | INFO | request | none | - | 42 | 1/1/1 | 200 | GET /stock/sku-049 completed\nev-60 | +197.6 | +197.6 | orders | app | INFO | request | none | - | 1 | 15/15/15 | 200 | POST /orders completed\nev-61 | +197.6 | +197.6 | gateway | app | INFO | request | none | - | 1 | 18/18/18 | 200 | POST /checkout completed\nev-62 | +217.6 | +217.6 | orders | app | INFO | request | none | - | 1 | 18/18/18 | 200 | POST /orders completed\nev-63 | +217.6 | +217.6 | gateway | app | INFO | request | none | - | 1 | 20/20/20 | 200 | POST /checkout completed\nev-64 | +239.7 | +299.1 | inventory | app | INFO | request | none | - | 31 | 1/1/1 | 200 | GET /stock/sku-016 completed\nev-65 | +273.6 | +273.6 | orders | app | INFO | request | none | - | 1 | 17/17/17 | 200 | POST /orders completed\nev-66 | +273.6 | +273.6 | gateway | app | INFO | request | none | - | 1 | 19/19/19 | 200 | POST /checkout completed\n\nPropón la causa raíz siguiendo las reglas y el formato de respuesta indicados.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "hipotesis": {
+        "type": "array",
+        "description": "Exactamente tres hipótesis de causa raíz, ordenadas por rango (1 = más probable).",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rango": {
+              "type": "integer",
+              "description": "1, 2 o 3"
+            },
+            "componente": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "orders",
+                "inventory"
+              ]
+            },
+            "tipo_fallo": {
+              "type": "string",
+              "enum": [
+                "crash",
+                "latency",
+                "capacity",
+                "other"
+              ]
+            },
+            "descripcion": {
+              "type": "string",
+              "description": "Una frase que resume la hipótesis."
+            },
+            "evidencias": {
+              "type": "array",
+              "description": "Identificadores ev-NN de la línea temporal que sustentan la hipótesis.",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "rango",
+            "componente",
+            "tipo_fallo",
+            "descripcion",
+            "evidencias"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "explicacion": {
+        "type": "string",
+        "description": "Explicación breve en español de la hipótesis 1."
+      },
+      "sintomas_secundarios": {
+        "type": "array",
+        "description": "Identificadores ev-NN que son consecuencia del fallo y no su causa.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confianza": {
+        "type": "string",
+        "enum": [
+          "alta",
+          "media",
+          "baja"
+        ]
+      }
+    },
+    "required": [
+      "hipotesis",
+      "explicacion",
+      "sintomas_secundarios",
+      "confianza"
+    ],
+    "additionalProperties": false
+  },
+  "provider_params": {
+    "model": "qwen3:8b",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 10240,
+    "num_predict": 2048,
+    "think": false,
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "raw_output": "{\n  \"hipotesis\": [\n    {\n      \"rango\": 1,\n      \"componente\": \"inventory\",\n      \"tipo_fallo\": \"crash\",\n      \"descripcion\": \"El servicio inventory se crashó, lo que provocó que los servicios orders y gateway no pudieran comunicarse con él, generando errores 503 y timeouts.\",\n      \"evidencias\": [\"ev-19\", \"ev-20\", \"ev-21\", \"ev-22\", \"ev-23\", \"ev-24\", \"ev-25\", \"ev-26\", \"ev-27\", \"ev-28\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-34\", \"ev-35\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-45\", \"ev-46\", \"ev-47\", \"ev-48\", \"ev-49\", \"ev-50\", \"ev-51\", \"ev-52\", \"ev-53\", \"ev-54\", \"ev-55\", \"ev-56\", \"ev-57\", \"ev-58\", \"ev-59\", \"ev-60\", \"ev-61\", \"ev-62\", \"ev-63\", \"ev-64\", \"ev-65\", \"ev-66\"]\n    },\n    {\n      \"rango\": 2,\n      \"componente\": \"orders\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El servicio orders experimentó una degradación en su tiempo de respuesta, lo que provocó que los servicios gateway y orders no pudieran completar las peticiones correctamente.\",\n      \"evidencias\": [\"ev-24\", \"ev-25\", \"ev-26\", \"ev-27\", \"ev-28\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-34\", \"ev-35\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-48\", \"ev-49\", \"ev-50\", \"ev-51\", \"ev-52\", \"ev-53\", \"ev-54\", \"ev-55\", \"ev-56\", \"ev-57\", \"ev-58\", \"ev-59\", \"ev-60\", \"ev-61\", \"ev-62\", \"ev-63\", \"ev-64\", \"ev-65\", \"ev-66\"]\n    },\n    {\n      \"rango\": 3,\n      \"componente\": \"gateway\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El servicio gateway experimentó una degradación en su tiempo de respuesta, lo que provocó que no pudiera completar las peticiones correctamente.\",\n      \"evidencias\": [\"ev-25\", \"ev-26\", \"ev-27\", \"ev-28\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-34\", \"ev-35\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-48\", \"ev-49\", \"ev-50\", \"ev-51\", \"ev-52\", \"ev-53\", \"ev-54\", \"ev-55\", \"ev-56\", \"ev-57\", \"ev-58\", \"ev-59\", \"ev-60\", \"ev-61\", \"ev-62\", \"ev-63\", \"ev-64\", \"ev-65\", \"ev-66\"]\n    }\n  ],\n  \"explicacion\": \"La causa raíz más probable es que el servicio inventory se crashó, lo que provocó que los servicios orders y gateway no pudieran comunicarse con él, generando errores 503 y timeouts. Los eventos ev-19 a ev-21 muestran que el servicio inventory fue escalado a 0 réplicas, lo que indica que el servicio no estaba disponible. Los eventos ev-22 a ev-38 muestran que los servicios orders y gateway intentaron comunicarse con inventory, pero no pudieron, lo que generó errores 503 y timeouts. Los eventos ev-45 y ev-46 muestran que el servicio inventory no estaba saludando, lo que indica que no estaba disponible. Los eventos ev-47 a ev-66 muestran que los servicios orders y gateway intentaron comunicarse con inventory, pero no pudieron, lo que generó errores 503 y timeouts.\",\n  \"sintomas_secundarios\": [\"ev-22\", \"ev-23\", \"ev-24\", \"ev-25\", \"ev-26\", \"ev-27\", \"ev-28\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-34\", \"ev-35\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-48\", \"ev-49\", \"ev-50\", \"ev-51\", \"ev-52\", \"ev-53\", \"ev-54\", \"ev-55\", \"ev-56\", \"ev-57\", \"ev-58\", \"ev-59\", \"ev-60\", \"ev-61\", \"ev-62\", \"ev-63\", \"ev-64\", \"ev-65\", \"ev-66\"],\n  \"confianza\": \"alta\"\n}",
+  "stop_reason": "stop",
+  "parsed_output": {
+    "hipotesis": [
+      {
+        "rango": 1,
+        "componente": "inventory",
+        "tipo_fallo": "crash",
+        "descripcion": "El servicio inventory se crashó, lo que provocó que los servicios orders y gateway no pudieran comunicarse con él, generando errores 503 y timeouts.",
+        "evidencias": [
+          "ev-19",
+          "ev-20",
+          "ev-21",
+          "ev-22",
+          "ev-23",
+          "ev-24",
+          "ev-25",
+          "ev-26",
+          "ev-27",
+          "ev-28",
+          "ev-29",
+          "ev-30",
+          "ev-31",
+          "ev-32",
+          "ev-33",
+          "ev-34",
+          "ev-35",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-45",
+          "ev-46",
+          "ev-47",
+          "ev-48",
+          "ev-49",
+          "ev-50",
+          "ev-51",
+          "ev-52",
+          "ev-53",
+          "ev-54",
+          "ev-55",
+          "ev-56",
+          "ev-57",
+          "ev-58",
+          "ev-59",
+          "ev-60",
+          "ev-61",
+          "ev-62",
+          "ev-63",
+          "ev-64",
+          "ev-65",
+          "ev-66"
+        ]
+      },
+      {
+        "rango": 2,
+        "componente": "orders",
+        "tipo_fallo": "latency",
+        "descripcion": "El servicio orders experimentó una degradación en su tiempo de respuesta, lo que provocó que los servicios gateway y orders no pudieran completar las peticiones correctamente.",
+        "evidencias": [
+          "ev-24",
+          "ev-25",
+          "ev-26",
+          "ev-27",
+          "ev-28",
+          "ev-29",
+          "ev-30",
+          "ev-31",
+          "ev-32",
+          "ev-33",
+          "ev-34",
+          "ev-35",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-48",
+          "ev-49",
+          "ev-50",
+          "ev-51",
+          "ev-52",
+          "ev-53",
+          "ev-54",
+          "ev-55",
+          "ev-56",
+          "ev-57",
+          "ev-58",
+          "ev-59",
+          "ev-60",
+          "ev-61",
+          "ev-62",
+          "ev-63",
+          "ev-64",
+          "ev-65",
+          "ev-66"
+        ]
+      },
+      {
+        "rango": 3,
+        "componente": "gateway",
+        "tipo_fallo": "latency",
+        "descripcion": "El servicio gateway experimentó una degradación en su tiempo de respuesta, lo que provocó que no pudiera completar las peticiones correctamente.",
+        "evidencias": [
+          "ev-25",
+          "ev-26",
+          "ev-27",
+          "ev-28",
+          "ev-29",
+          "ev-30",
+          "ev-31",
+          "ev-32",
+          "ev-33",
+          "ev-34",
+          "ev-35",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-48",
+          "ev-49",
+          "ev-50",
+          "ev-51",
+          "ev-52",
+          "ev-53",
+          "ev-54",
+          "ev-55",
+          "ev-56",
+          "ev-57",
+          "ev-58",
+          "ev-59",
+          "ev-60",
+          "ev-61",
+          "ev-62",
+          "ev-63",
+          "ev-64",
+          "ev-65",
+          "ev-66"
+        ]
+      }
+    ],
+    "explicacion": "La causa raíz más probable es que el servicio inventory se crashó, lo que provocó que los servicios orders y gateway no pudieran comunicarse con él, generando errores 503 y timeouts. Los eventos ev-19 a ev-21 muestran que el servicio inventory fue escalado a 0 réplicas, lo que indica que el servicio no estaba disponible. Los eventos ev-22 a ev-38 muestran que los servicios orders y gateway intentaron comunicarse con inventory, pero no pudieron, lo que generó errores 503 y timeouts. Los eventos ev-45 y ev-46 muestran que el servicio inventory no estaba saludando, lo que indica que no estaba disponible. Los eventos ev-47 a ev-66 muestran que los servicios orders y gateway intentaron comunicarse con inventory, pero no pudieron, lo que generó errores 503 y timeouts.",
+    "sintomas_secundarios": [
+      "ev-22",
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-26",
+      "ev-27",
+      "ev-28",
+      "ev-29",
+      "ev-30",
+      "ev-31",
+      "ev-32",
+      "ev-33",
+      "ev-34",
+      "ev-35",
+      "ev-36",
+      "ev-37",
+      "ev-38",
+      "ev-48",
+      "ev-49",
+      "ev-50",
+      "ev-51",
+      "ev-52",
+      "ev-53",
+      "ev-54",
+      "ev-55",
+      "ev-56",
+      "ev-57",
+      "ev-58",
+      "ev-59",
+      "ev-60",
+      "ev-61",
+      "ev-62",
+      "ev-63",
+      "ev-64",
+      "ev-65",
+      "ev-66"
+    ],
+    "confianza": "alta"
+  },
+  "validation": {
+    "status": "grounded",
+    "issues": [],
+    "cited_ids": [
+      "ev-19",
+      "ev-20",
+      "ev-21",
+      "ev-22",
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-26",
+      "ev-27",
+      "ev-28",
+      "ev-29",
+      "ev-30",
+      "ev-31",
+      "ev-32",
+      "ev-33",
+      "ev-34",
+      "ev-35",
+      "ev-36",
+      "ev-37",
+      "ev-38",
+      "ev-45",
+      "ev-46",
+      "ev-47",
+      "ev-48",
+      "ev-49",
+      "ev-50",
+      "ev-51",
+      "ev-52",
+      "ev-53",
+      "ev-54",
+      "ev-55",
+      "ev-56",
+      "ev-57",
+      "ev-58",
+      "ev-59",
+      "ev-60",
+      "ev-61",
+      "ev-62",
+      "ev-63",
+      "ev-64",
+      "ev-65",
+      "ev-66"
+    ],
+    "missing_ids": []
+  },
+  "usage": {
+    "input_tokens": 4957,
+    "output_tokens": 1333,
+    "duration_s": 81.148
+  },
+  "timeline_stats": {
+    "raw_events": 27612,
+    "after_filter": 8504,
+    "aggregated": 66,
+    "in_timeline": 66,
+    "truncated": 0
+  },
+  "error": null
+}

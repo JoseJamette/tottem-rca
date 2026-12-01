@@ -1,0 +1,22 @@
+{
+  "model": "qwen3:8b",
+  "messages": [
+    {
+      "role": "system",
+      "content": "<system_prompt.txt>"
+    },
+    {
+      "role": "user",
+      "content": "<user_prompt.txt>"
+    }
+  ],
+  "format": "<output_schema.json>",
+  "stream": false,
+  "think": false,
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 10240,
+    "num_predict": 2048
+  }
+}

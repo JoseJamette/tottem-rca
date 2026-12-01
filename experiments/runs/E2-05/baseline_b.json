@@ -1,0 +1,10 @@
+{
+  "incident_id": "E2-05",
+  "method": "baseline_b",
+  "verdict": {
+    "component": "gateway",
+    "fault_type": "latency"
+  },
+  "evidence_event": "ev-22",
+  "rule": "primer evento anómalo tras t0: ev-22 (gateway, upstream_error, timeout)"
+}

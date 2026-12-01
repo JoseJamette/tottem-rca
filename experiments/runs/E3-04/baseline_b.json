@@ -1,0 +1,10 @@
+{
+  "incident_id": "E3-04",
+  "method": "baseline_b",
+  "verdict": {
+    "component": "gateway",
+    "fault_type": "latency"
+  },
+  "evidence_event": "ev-023",
+  "rule": "primer evento anómalo tras t0: ev-023 (gateway, slow_request, none)"
+}

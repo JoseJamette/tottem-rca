@@ -1,0 +1,121 @@
+## Arquitectura
+- gateway: Pasarela (servicio A). Recibe las compras de los clientes (POST /checkout) e invoca a orders. Invoca a: orders. Réplicas: 1.
+- orders: Pedidos (servicio B). Valida el pedido (trabajo de CPU) y consulta la disponibilidad a inventory. Invoca a: inventory. Réplicas: 1 a 3, con HorizontalPodAutoscaler por CPU (objetivo 70 % sobre 250m). Rechaza peticiones con 503 (evento overload) si tiene más de 40 en curso.
+- inventory: Inventario (servicio C). Devuelve la disponibilidad de un producto desde memoria. Invoca a: ninguno. Réplicas: 1.
+- Llamadas entre servicios: timeout de 2 s; hasta 2 reintentos (3 intentos) con espera exponencial de 0,1 s y 0,2 s, también ante 5xx.
+- Registro: Cada servicio registra un evento por petición entrante terminada (INFO correcta, WARN si tarda más de 1000 ms, ERROR si responde 5xx) y un evento ERROR por cada intento fallido de llamada saliente, con el servicio invocado en "upstream". Los eventos de Kubernetes (pods, réplicas, HPA, sondas) proceden del orquestador, no de la aplicación.
+- Plataforma: Kubernetes de un solo nodo (reloj común para todos los pods).
+
+## Incidente
+Instante de la alerta (t0): 2026-12-01T18:15:10.196627+00:00
+Ventana analizada: de t0−120 s a t0+360 s. Los tiempos de la tabla son segundos relativos a t0.
+Los eventos repetidos están agregados: "n" es el número de eventos originales, "inicio_s" y "fin_s" el primero y el último. Las peticiones correctas con latencia normal se han omitido.
+
+## Línea temporal (104 eventos agregados a partir de 55274 eventos en bruto)
+id | inicio_s | fin_s | servicio | origen | nivel | tipo | error | upstream | n | lat_ms min/media/max | http | mensaje
+ev-001 | -119.2 | -95.2 | orders | app | INFO | request | none | - | 47 | 72/78/96 | 200 | POST /orders completed
+ev-002 | -118.2 | -95.2 | gateway | app | INFO | request | none | - | 43 | 83/89/107 | 200 | POST /checkout completed
+ev-003 | -114.2 | -105.9 | inventory | app | INFO | request | none | - | 4 | 2/2/2 | 200 | GET /stock/sku-045 completed
+ev-004 | -88.2 | -43.2 | orders | app | INFO | request | none | - | 60 | 72/96/303 | 200 | POST /orders completed
+ev-005 | -88.2 | -88.2 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-005 completed
+ev-006 | -88.2 | -58.2 | gateway | app | INFO | request | none | - | 44 | 83/89/100 | 200 | POST /checkout completed
+ev-007 | -74.2 | -72.8 | inventory | app | INFO | request | none | - | 2 | 2/2/2 | 200 | GET /stock/sku-039 completed
+ev-008 | -64.8 | -64.8 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-023 completed
+ev-009 | -55.9 | -54.8 | inventory | app | INFO | request | none | - | 2 | 2/2/3 | 200 | GET /stock/sku-042 completed
+ev-010 | -52.9 | -43.2 | gateway | app | INFO | request | none | - | 24 | 83/157/395 | 200 | POST /checkout completed
+ev-011 | -48.8 | -46.0 | inventory | app | INFO | request | none | - | 4 | 2/4/9 | 200 | GET /stock/sku-015 completed
+ev-012 | -38.6 | -38.6 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-034 completed
+ev-013 | -36.9 | -30.9 | orders | app | INFO | request | none | - | 3 | 74/75/76 | 200 | POST /orders completed
+ev-014 | -34.9 | -30.9 | gateway | app | INFO | request | none | - | 2 | 83/84/85 | 200 | POST /checkout completed
+ev-015 | -23.2 | -21.3 | inventory | app | INFO | request | none | - | 3 | 2/2/2 | 200 | GET /stock/sku-005 completed
+ev-016 | -21.9 | -14.9 | orders | app | INFO | request | none | - | 4 | 72/72/74 | 200 | POST /orders completed
+ev-017 | -19.2 | -19.2 | gateway | app | INFO | request | none | - | 1 | 88/88/88 | 200 | POST /checkout completed
+ev-018 | -5.9 | -4.9 | orders | app | INFO | request | none | - | 2 | 72/72/72 | 200 | POST /orders completed
+ev-019 | -4.2 | -4.2 | inventory | app | INFO | request | none | - | 1 | 2/2/2 | 200 | GET /stock/sku-017 completed
+ev-020 | +0.1 | +272.9 | orders | app | INFO | request | none | - | 9262 | 72/590/1000 | 200 | POST /orders completed
+ev-021 | +0.1 | +2.0 | gateway | app | INFO | request | none | - | 31 | 90/593/995 | 200 | POST /checkout completed
+ev-022 | +1.0 | +19.8 | inventory | app | INFO | request | none | - | 22 | 2/3/6 | 200 | GET /stock/sku-031 completed
+ev-023 | +1.2 | +3.5 | gateway | app | WARN | slow_request | none | - | 51 | 1031/1462/2221 | 200 | POST /checkout completed slowly in 1048 ms
+ev-024 | +1.4 | +262.6 | orders | app | WARN | slow_request | none | - | 2973 | 1000/1462/6496 | 200 | POST /orders completed slowly in 1041 ms
+ev-025 | +3.0 | +3.0 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.21:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-026 | +3.2 | +262.3 | gateway | app | ERROR | upstream_error | timeout | orders | 11071 | 2003/2307/3615 | 504 | Timeout calling orders /orders (attempt 1/3)
+ev-027 | +7.8 | +261.6 | gateway | app | ERROR | request_failed | timeout | orders | 3099 | 4817/7273/8698 | 504 | POST /checkout failed with 504 (timeout)
+ev-028 | +13.1 | +22.2 | gateway | app | ERROR | upstream_error | connection_refused | orders | 15 | 142/675/1389 | 503 | Connection refused calling orders /orders (attempt 2/3)
+ev-029 | +15.2 | +22.2 | gateway | app | ERROR | request_failed | connection_refused | orders | 4 | 4248/5522/6347 | 503 | POST /checkout failed with 503 (connection_refused)
+ev-030 | +23.1 | +23.7 | gateway | app | INFO | request | none | - | 6 | 314/490/881 | 200 | POST /checkout completed
+ev-031 | +23.3 | +26.1 | gateway | app | WARN | slow_request | none | - | 72 | 1013/4311/8256 | 200 | POST /checkout completed slowly in 6434 ms
+ev-032 | +25.0 | +49.2 | inventory | app | INFO | request | none | - | 18 | 2/2/3 | 200 | GET /stock/sku-016 completed
+ev-033 | +39.2 | +49.2 | gateway | app | ERROR | upstream_error | connection_refused | orders | 16 | 212/446/1197 | 503 | Connection refused calling orders /orders (attempt 1/3)
+ev-034 | +45.2 | +45.2 | gateway | app | ERROR | request_failed | connection_refused | orders | 1 | 5727/5727/5727 | 503 | POST /checkout failed with 503 (connection_refused)
+ev-035 | +50.0 | +52.2 | gateway | app | WARN | slow_request | none | - | 56 | 2286/4906/7246 | 200 | POST /checkout completed slowly in 5709 ms
+ev-036 | +55.9 | +262.9 | inventory | app | INFO | request | none | - | 456 | 2/2/18 | 200 | GET /stock/sku-042 completed
+ev-037 | +65.2 | +75.2 | gateway | app | ERROR | upstream_error | connection_refused | orders | 16 | 192/584/1348 | 503 | Connection refused calling orders /orders (attempt 1/3)
+ev-038 | +65.2 | +65.2 | gateway | app | ERROR | request_failed | connection_refused | orders | 3 | 5657/5718/5755 | 503 | POST /checkout failed with 503 (connection_refused)
+ev-039 | +73.2 | +73.2 | gateway | app | ERROR | request_failed | connection_refused | orders | 1 | 5896/5896/5896 | 503 | POST /checkout failed with 503 (connection_refused)
+ev-040 | +73.9 | +73.9 | orders | k8s | INFO | k8s:SuccessfulRescale | none | - | 1 | - | - | New size: 2; reason: cpu resource utilization (percentage of request) above target
+ev-041 | +73.9 | +73.9 | orders | k8s | INFO | k8s:ScalingReplicaSet | none | - | 1 | - | - | Scaled up replica set orders-67fc4d5699 from 1 to 2
+ev-042 | +74.0 | +74.0 | orders | k8s | INFO | k8s:SuccessfulCreate | none | - | 1 | - | - | Created pod: orders-67fc4d5699-9gtt9
+ev-043 | +74.0 | +74.0 | orders | k8s | INFO | k8s:Scheduled | none | - | 1 | - | - | Successfully assigned app/orders-67fc4d5699-9gtt9 to minikube
+ev-044 | +74.5 | +74.5 | orders | k8s | INFO | k8s:Pulled | none | - | 1 | - | - | Container image "tottem/orders:dev" already present on machine and can be accessed by the pod
+ev-045 | +74.6 | +74.6 | orders | k8s | INFO | k8s:Created | none | - | 1 | - | - | Container created
+ev-046 | +74.7 | +74.7 | orders | k8s | INFO | k8s:Started | none | - | 1 | - | - | Container started
+ev-047 | +74.7 | +74.8 | orders | k8s | WARN | k8s:Unhealthy | none | - | 2 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": dial tcp 10.244.0.23:8000: connect: connection refused
+ev-048 | +75.8 | +78.3 | gateway | app | WARN | slow_request | none | - | 51 | 1410/5055/8563 | 200 | POST /checkout completed slowly in 1774 ms
+ev-049 | +75.8 | +76.5 | gateway | app | INFO | request | none | - | 4 | 301/544/915 | 200 | POST /checkout completed
+ev-050 | +79.8 | +79.8 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": dial tcp 10.244.0.23:8000: connect: connection refused
+ev-051 | +81.8 | +81.8 | orders | app | INFO | lifecycle | none | - | 1 | - | - | orders started
+ev-052 | +85.2 | +89.1 | gateway | app | INFO | request | none | - | 64 | 313/617/987 | 200 | POST /checkout completed
+ev-053 | +85.4 | +94.4 | gateway | app | WARN | slow_request | none | - | 188 | 1003/3166/7102 | 200 | POST /checkout completed slowly in 3229 ms
+ev-054 | +95.9 | +95.9 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-055 | +100.9 | +100.9 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-056 | +101.3 | +106.6 | gateway | app | INFO | request | none | - | 75 | 180/521/964 | 200 | POST /checkout completed
+ev-057 | +101.3 | +109.3 | gateway | app | WARN | slow_request | none | - | 155 | 1010/3278/6696 | 200 | POST /checkout completed slowly in 2539 ms
+ev-058 | +105.9 | +111.9 | orders | k8s | WARN | k8s:Unhealthy | none | - | 4 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-059 | +116.1 | +121.8 | gateway | app | INFO | request | none | - | 75 | 89/444/1000 | 200 | POST /checkout completed
+ev-060 | +116.2 | +125.5 | gateway | app | WARN | slow_request | none | - | 198 | 1029/2989/6898 | 200 | POST /checkout completed slowly in 2557 ms
+ev-061 | +126.9 | +142.9 | orders | k8s | WARN | k8s:Unhealthy | none | - | 6 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-062 | +132.4 | +138.2 | gateway | app | INFO | request | none | - | 83 | 292/531/996 | 200 | POST /checkout completed
+ev-063 | +132.5 | +140.1 | gateway | app | WARN | slow_request | none | - | 122 | 1129/3649/6815 | 200 | POST /checkout completed slowly in 5392 ms
+ev-064 | +147.0 | +154.2 | gateway | app | INFO | request | none | - | 100 | 86/404/987 | 200 | POST /checkout completed
+ev-065 | +147.1 | +157.2 | gateway | app | WARN | slow_request | none | - | 203 | 1004/3170/6888 | 200 | POST /checkout completed slowly in 2502 ms
+ev-066 | +158.0 | +169.0 | orders | k8s | WARN | k8s:Unhealthy | none | - | 5 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-067 | +163.5 | +169.0 | gateway | app | INFO | request | none | - | 96 | 300/592/970 | 200 | POST /checkout completed
+ev-068 | +163.5 | +171.4 | gateway | app | WARN | slow_request | none | - | 138 | 1013/3695/6789 | 200 | POST /checkout completed slowly in 5546 ms
+ev-069 | +174.0 | +174.0 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-070 | +178.2 | +181.0 | gateway | app | INFO | request | none | - | 25 | 408/702/995 | 200 | POST /checkout completed
+ev-071 | +178.2 | +186.3 | gateway | app | WARN | slow_request | none | - | 136 | 1011/3254/7335 | 200 | POST /checkout completed slowly in 5541 ms
+ev-072 | +184.0 | +189.0 | orders | k8s | WARN | k8s:Unhealthy | none | - | 2 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-073 | +194.0 | +195.0 | orders | k8s | WARN | k8s:Unhealthy | none | - | 2 | - | - | Readiness probe failed: Get "http://10.244.0.23:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-074 | +194.1 | +194.1 | gateway | app | ERROR | upstream_error | connection_refused | orders | 6 | 340/390/419 | 503 | Connection refused calling orders /orders (attempt 1/3)
+ev-075 | +195.2 | +197.8 | gateway | app | WARN | slow_request | none | - | 53 | 1099/4332/7809 | 200 | POST /checkout completed slowly in 1294 ms
+ev-076 | +195.4 | +195.9 | gateway | app | INFO | request | none | - | 4 | 432/629/841 | 200 | POST /checkout completed
+ev-077 | +200.3 | +200.3 | orders | k8s | WARN | k8s:Unhealthy | none | - | 1 | - | - | Readiness probe failed: Get "http://10.244.0.21:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ev-078 | +204.2 | +211.2 | gateway | app | INFO | request | none | - | 102 | 245/742/999 | 200 | POST /checkout completed
+ev-079 | +204.2 | +213.8 | gateway | app | WARN | slow_request | none | - | 175 | 1009/3386/7213 | 200 | POST /checkout completed slowly in 3291 ms
+ev-080 | +220.8 | +223.0 | gateway | app | INFO | request | none | - | 28 | 496/666/881 | 200 | POST /checkout completed
+ev-081 | +221.0 | +227.8 | gateway | app | WARN | slow_request | none | - | 112 | 1001/3647/7566 | 200 | POST /checkout completed slowly in 3044 ms
+ev-082 | +235.2 | +239.2 | gateway | app | WARN | slow_request | none | - | 82 | 1034/3471/7248 | 200 | POST /checkout completed slowly in 2922 ms
+ev-083 | +235.2 | +237.4 | gateway | app | INFO | request | none | - | 28 | 176/546/989 | 200 | POST /checkout completed
+ev-084 | +246.4 | +262.6 | gateway | app | WARN | slow_request | none | - | 209 | 1023/3134/6392 | 200 | POST /checkout completed slowly in 2276 ms
+ev-085 | +247.7 | +253.6 | gateway | app | INFO | request | none | - | 66 | 91/346/919 | 200 | POST /checkout completed
+ev-086 | +261.9 | +272.9 | gateway | app | INFO | request | none | - | 36 | 83/299/903 | 200 | POST /checkout completed
+ev-087 | +278.7 | +294.7 | gateway | app | INFO | request | none | - | 17 | 83/89/98 | 200 | POST /checkout completed
+ev-088 | +280.9 | +293.9 | orders | app | INFO | request | none | - | 13 | 72/80/91 | 200 | POST /orders completed
+ev-089 | +282.3 | +282.9 | inventory | app | INFO | request | none | - | 2 | 2/3/4 | 200 | GET /stock/sku-019 completed
+ev-090 | +291.6 | +292.2 | inventory | app | INFO | request | none | - | 2 | 2/2/2 | 200 | GET /stock/sku-022 completed
+ev-091 | +299.3 | +301.8 | inventory | app | INFO | request | none | - | 2 | 2/2/2 | 200 | GET /stock/sku-048 completed
+ev-092 | +299.9 | +303.7 | orders | app | INFO | request | none | - | 2 | 74/75/76 | 200 | POST /orders completed
+ev-093 | +303.7 | +303.7 | gateway | app | INFO | request | none | - | 1 | 89/89/89 | 200 | POST /checkout completed
+ev-094 | +307.6 | +312.6 | inventory | app | INFO | request | none | - | 4 | 2/3/4 | 200 | GET /stock/sku-006 completed
+ev-095 | +309.7 | +314.7 | gateway | app | INFO | request | none | - | 5 | 83/88/93 | 200 | POST /checkout completed
+ev-096 | +309.7 | +314.9 | orders | app | INFO | request | none | - | 5 | 72/75/83 | 200 | POST /orders completed
+ev-097 | +320.6 | +323.0 | inventory | app | INFO | request | none | - | 4 | 2/3/4 | 200 | GET /stock/sku-041 completed
+ev-098 | +325.9 | +328.3 | orders | app | INFO | request | none | - | 3 | 74/76/78 | 200 | POST /orders completed
+ev-099 | +325.9 | +325.9 | gateway | app | INFO | request | none | - | 2 | 84/84/85 | 200 | POST /checkout completed
+ev-100 | +333.7 | +340.9 | orders | app | INFO | request | none | - | 7 | 72/75/78 | 200 | POST /orders completed
+ev-101 | +333.7 | +340.9 | gateway | app | INFO | request | none | - | 6 | 83/84/86 | 200 | POST /checkout completed
+ev-102 | +338.6 | +340.7 | inventory | app | INFO | request | none | - | 2 | 2/2/3 | 200 | GET /stock/sku-024 completed
+ev-103 | +354.9 | +354.9 | orders | app | INFO | request | none | - | 2 | 74/74/75 | 200 | POST /orders completed
+ev-104 | +357.7 | +357.7 | gateway | app | INFO | request | none | - | 2 | 103/104/104 | 200 | POST /checkout completed
+
+Propón la causa raíz siguiendo las reglas y el formato de respuesta indicados.

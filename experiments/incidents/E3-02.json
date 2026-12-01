@@ -1,0 +1,25 @@
+{
+  "schema_version": "1",
+  "incident_id": "E3-02",
+  "scenario": "E3",
+  "name": "Capacidad / escalado",
+  "t0": "2026-12-01T17:57:08.958949Z",
+  "window_start": "2026-12-01T17:55:08.958949Z",
+  "window_end": "2026-12-01T18:03:08.958949Z",
+  "ground_truth": {
+    "component": "orders",
+    "fault_type": "capacity"
+  },
+  "action": {
+    "description": "load_spike",
+    "params": {
+      "action": "load_spike",
+      "target": "orders",
+      "users": 120,
+      "duration_s": 240
+    },
+    "started_at": "2026-12-01T17:57:08.958949Z",
+    "ended_at": "2026-12-01T18:01:09.488542Z"
+  },
+  "notes": ""
+}

@@ -12,8 +12,9 @@ Convenciones del documento:
 - **Diseño previsto**: lo que este plan define.
 - **Implementado**: lo que existe en el repositorio (ver la columna «Estado» de la
   tabla de hitos).
-- **Verificado**: lo que se ha comprobado ejecutándolo en minikube. Ninguna cifra de
-  este repositorio procede de una ejecución real hasta que se indique lo contrario.
+- **Verificado**: lo que se ha comprobado ejecutándolo en minikube. Las cifras de
+  `experiments/RESULTS.md` y `experiments/results/` proceden de la ejecución real del
+  1-12-2026; las de `experiments/samples/` son sintéticas.
 
 ---
 
@@ -307,12 +308,12 @@ la evaluación (I7) se hacen después, en el equipo del autor.
 
 | Hito | Entregable en el repositorio | Criterio de aceptación (memoria) | Estado |
 |---|---|---|---|
-| H2 | `services/`, `Dockerfile`, `k8s/app`, `load/` | Despliegue con un comando; 0 % de errores a 20 rps durante 10 min | Implementado, pendiente de verificar |
-| H3 | `k8s/elastic`, `events-collector`, plantillas de índice (`rca setup-es`) | Una petición se reconstruye por `correlation_id` en los tres servicios | Implementado, pendiente de verificar |
-| H4 | `scenarios/` + registro de incidentes | 5 ejecuciones por escenario con los síntomas esperados | Implementado, pendiente de verificar |
-| H5 | `rca` etapas 1–6, línea base B, tests | La línea temporal contiene el evento de la causa y reduce el volumen > 90 % | Implementado; tests con datos sintéticos |
-| H6 | `rca.llm`, prompt v1.0, `ui/` | 100 % de salidas válidas respecto al esquema en las pruebas | Implementado; pendiente de probar con modelos reales |
-| H7 | `rca evaluate`, `experiments/results/` | Métricas calculadas; ≥ 5 participantes SUS | Código implementado; ejecución pendiente |
+| H2 | `services/`, `Dockerfile`, `k8s/app`, `load/` | Despliegue con un comando; 0 % de errores a 20 rps durante 10 min | Verificado (1-12-2026): 20 rps, 0 % de fallos |
+| H3 | `k8s/elastic`, `events-collector`, plantillas de índice (`rca setup-es`) | Una petición se reconstruye por `correlation_id` en los tres servicios | Verificado (captura `docs/screens/E1-01-kibana-correlation-id.png`) |
+| H4 | `scenarios/` + registro de incidentes | 5 ejecuciones por escenario con los síntomas esperados | Verificado: 15 incidentes en `experiments/incidents/` |
+| H5 | `rca` etapas 1–6, línea base B, tests | La línea temporal contiene el evento de la causa y reduce el volumen > 90 % | Verificado: reducción 99,7–99,9 % |
+| H6 | `rca.llm`, prompt v1.0, `ui/` | 100 % de salidas válidas respecto al esquema en las pruebas | Probado con `qwen3:8b`: 66/75 válidas (88 %); no se alcanza el 100 % (ver `experiments/RESULTS.md`) |
+| H7 | `rca evaluate`, `experiments/results/` | Métricas calculadas; ≥ 5 participantes SUS | Métricas calculadas (`experiments/results/`); SUS pendiente |
 
 ### 7.1 Procedimiento de verificación previsto (fase final)
 
