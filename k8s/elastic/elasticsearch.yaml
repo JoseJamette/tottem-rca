@@ -19,6 +19,8 @@ spec:
         node.store.allow_mmap: false
         # Un solo nodo: los índices nuevos no deben esperar réplicas.
         cluster.routing.allocation.disk.threshold_enabled: false
+        # Sin machine learning: su proceso nativo hacía superar el límite de memoria (OOMKilled).
+        xpack.ml.enabled: false
       podTemplate:
         spec:
           containers:
@@ -26,8 +28,8 @@ spec:
               env:
                 - {name: ES_JAVA_OPTS, value: "-Xms1g -Xmx1g"}
               resources:
-                requests: {memory: 2Gi, cpu: 500m}
-                limits: {memory: 2Gi}
+                requests: {memory: 3Gi, cpu: 500m}
+                limits: {memory: 3Gi}
       volumeClaimTemplates:
         - metadata: {name: elasticsearch-data}
           spec:
