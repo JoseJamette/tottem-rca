@@ -16,7 +16,8 @@ def get_provider(settings: Settings, name: str | None = None) -> LLMProvider:
     if name == "ollama":
         from .ollama_provider import OllamaProvider
         return OllamaProvider(settings.ollama_base_url, settings.ollama_model, settings.ollama_num_ctx,
-                              settings.llm_seed, settings.llm_timeout_s)
+                              settings.llm_seed, settings.llm_timeout_s, num_predict=settings.ollama_num_predict,
+                              think=settings.ollama_think)
     if name == "openai_compat":
         from .openai_compat_provider import OpenAICompatProvider
         return OpenAICompatProvider(settings.openai_compat_base_url, settings.openai_compat_model,

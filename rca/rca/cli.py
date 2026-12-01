@@ -9,7 +9,7 @@
     rca baseline E2-01 | --all        aplica la línea base B
     rca prompt E2-01                  muestra la petición exacta que recibiría el LLM
     rca analyze E2-01 --runs 3        análisis con el LLM configurado (o --provider)
-    rca evaluate --group anthropic__claude-sonnet-5-5
+    rca evaluate --group ollama__qwen3-8b
     rca synth E1 E2 E3                datos sintéticos (EXPERIMENTS_DIR=experiments/samples)
 """
 

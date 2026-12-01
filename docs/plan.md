@@ -30,34 +30,56 @@ Convenciones del documento:
 | Almacén | Elasticsearch 8.x, un nodo, sin réplicas, retención 7 días | RNF de recursos |
 | Carga | Locust en el clúster, ritmo constante por usuario | Mismo lenguaje (Python); permite cambiar la carga en E3 |
 | Motor RCA | Paquete Python `rca`, fuera del clúster | Separación prototipo/aplicación (4.2.1) |
-| LLM | Interfaz `LLMProvider` con tres implementaciones: Anthropic (por defecto `claude-sonnet-5-5`), Ollama y endpoint compatible con OpenAI | Nuevo requisito: uso con API key **o** en local |
+| LLM | Interfaz `LLMProvider`; por defecto **Ollama local** (`qwen3:8b`), además de servidor compatible con OpenAI y, opcionalmente, Anthropic | Coste cero: el autor no usará API de pago (decisión del 1-12-2026) |
 | Interfaz | Streamlit | RF12; mínimo esfuerzo de UI |
 | Pruebas | pytest con ficheros de eventos sintéticos y respuestas grabadas | Plan de pruebas 4.2.8 |
 
-### 1.1 Cambio respecto a la memoria: proveedor de LLM intercambiable
+### 1.1 Cambio respecto a la memoria: modelo local y sin coste
 
-La memoria (3.3.3 y 4.1.4) asume un único modelo comercial accesible por API. El
-prototipo generaliza esa decisión: el módulo LLM depende de una interfaz y el
-proveedor se elige por configuración (`LLM_PROVIDER` en `.env`). Consecuencias que
-habrá que reflejar en la memoria:
+La memoria (3.3.3, tabla 6, 4.1.4 y 4.2.5) elige Claude Sonnet 5.5 por API y descarta
+los modelos locales. El autor ha decidido no usar ninguna API de pago, así que el
+prototipo invierte esa decisión:
 
-1. **Privacidad y coste**: con un modelo local los datos no salen del equipo y no hay
-   coste por token. Esto relaja el RNF «envío exclusivo de datos sintéticos al
-   servicio externo».
-2. **Salida estructurada**: Anthropic garantiza la conformidad con el esquema JSON
-   (structured outputs). Ollama y los servidores compatibles con OpenAI ofrecen
-   decodificación restringida por esquema, pero con garantías que dependen del motor
-   y del modelo. Por eso el validador comprueba siempre el esquema, también con
-   Anthropic, y una salida que no lo cumple cuenta como «esquema inválido».
-3. **Temperatura**: los modelos actuales de Anthropic (Sonnet 5.5) no admiten fijar
-   `temperature` (la API la rechaza). La frase de 4.2.5 «la temperatura se fija en el
-   valor más bajo admitido» debe matizarse: en Anthropic se fija el identificador del
-   modelo y el nivel de esfuerzo (`effort`), y en los modelos locales se fijan
-   `temperature = 0` y una semilla. El no determinismo se mide igualmente con las
-   repeticiones (RF13).
-4. **Comparación de modelos**: la iteración opcional I8 («comparar modelos LLM») pasa
-   a ser barata de ejecutar, porque basta cambiar una variable. Sigue siendo una
-   extensión: no se promete en el núcleo de la evaluación.
+- El módulo LLM depende de una interfaz (`LLMProvider`) y el proveedor se elige en
+  `.env` (`LLM_PROVIDER`).
+- **Por defecto se usa Ollama en local** con `qwen3:8b` (unos 6 GB de RAM,
+  cuantizado a 4 bits); `qwen3:4b` queda como alternativa si falta memoria.
+- Se mantiene la opción de un servidor compatible con OpenAI (llama.cpp, LM Studio) y
+  la de Anthropic, que no se usará en la evaluación.
+
+Consecuencias técnicas:
+
+1. **Coste y privacidad**: coste nulo y los datos no salen del equipo.
+2. **Salida estructurada**: Ollama restringe la decodificación con el esquema JSON
+   (parámetro `format`), pero su fiabilidad depende del modelo. El validador comprueba
+   siempre el esquema y la métrica «validez de esquema» pasa a ser relevante.
+3. **Determinismo**: en local sí se fijan `temperature = 0` y una semilla, lo que
+   debería mejorar la estabilidad entre repeticiones. Se sigue midiendo (RF13).
+4. **Recursos**: con 16 GB y sin GPU, el clúster (≈ 12 GB) y el modelo no caben a la
+   vez. El protocolo pasa a ser: escenarios → `rca snapshot` → `minikube stop` →
+   análisis sobre las instantáneas. Las instantáneas ya garantizan que el análisis es
+   idéntico al que se haría con el clúster encendido.
+5. **Tiempo**: en CPU un análisis puede tardar de uno a varios minutos. El RNF de
+   60 s por análisis probablemente no se cumpla; se medirá y se informará.
+6. **Razonamiento previo**: `OLLAMA_THINK=false` por defecto, por tiempo. Activarlo es
+   una variante que puede compararse (I8).
+7. **Capacidad del modelo**: un modelo de 8B es mucho menos capaz que uno comercial.
+   Esto aumenta la probabilidad de respuestas no fundamentadas y hace más interesante
+   la comparación con la línea base B. Es una limitación que hay que declarar.
+
+### 1.2 Cambios de texto pendientes en la memoria
+
+| Apartado | Cambio |
+|---|---|
+| 3.3.3, tabla 6 (fila LLM) | Opción: modelo local con Ollama (`qwen3:8b`, cuantizado). Alternativas: Claude Sonnet 5.5 por API, llama.cpp. Justificación: coste nulo, sin dependencia externa, datos locales, salida restringida por esquema JSON, versión del modelo fija (etiqueta y *digest* de Ollama) |
+| 3.3.3, párrafo tras la tabla 6 | Sustituir «se elige un modelo comercial accesible por API…» por la justificación anterior; los inconvenientes pasan a ser la menor capacidad del modelo y el tiempo de inferencia en CPU |
+| 4.1.3 RNF | «Envío exclusivo de datos sintéticos al servicio externo» deja de aplicar; revisar el límite de 60 s (medir y justificar) |
+| 4.1.4, último párrafo de tecnologías | El modelo se ejecuta en local con Ollama, con decodificación restringida por esquema JSON |
+| 4.2.1 y figura 5 | El prototipo ya no se comunica con un servicio externo: el LLM corre en el equipo |
+| 4.2.5 | «La temperatura se fija en el valor más bajo admitido» → temperatura 0 y semilla fija; el identificador del modelo es la etiqueta y el *digest* de Ollama |
+| 4.2.8 | «Se sustituye el servicio externo por respuestas grabadas» → «se sustituye el modelo por respuestas grabadas» |
+| 4.3.5, cuarta limitación | Ya no hay dependencia de un servicio externo; la limitación pasa a ser la capacidad del modelo local y los recursos del equipo |
+| Referencias | Sustituir o complementar «Anthropic (2026) Structured outputs» por la documentación de Ollama sobre salidas estructuradas y la ficha del modelo Qwen3 (verificar URL y año antes de citar) |
 
 ---
 
@@ -83,7 +105,7 @@ habrá que reflejar en la memoria:
    │ rca/        → extracción → normalización → filtrado → agregación →         │
    │               línea temporal → {línea base B | LLM} → validación → runs    │
    │ ui/         → Streamlit: incidentes, línea temporal, hipótesis, evidencias │
-   │ LLM: Anthropic API  |  Ollama local  |  servidor compatible OpenAI local   │
+   │ LLM: Ollama local (defecto) | servidor OpenAI-compatible | Anthropic (opc.) │
    └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -260,17 +282,17 @@ en el hito H6.
 
 - Toda la configuración del motor se lee de variables de entorno o de `.env`
   (`rca/rca/config.py`, pydantic-settings). `.env.example` documenta cada variable.
-- `.env` está en `.gitignore`. Las credenciales (API key de Anthropic, contraseña de
-  Elasticsearch) no se escriben nunca en ficheros versionados ni en los registros de
-  ejecución.
+- `.env` está en `.gitignore`. Las credenciales (contraseña de Elasticsearch y, si se
+  usara, la API key de Anthropic) no se escriben nunca en ficheros versionados ni en
+  los registros de ejecución.
 - Selección del LLM:
 
 | `LLM_PROVIDER` | Variables | Uso |
 |---|---|---|
-| `anthropic` (defecto) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL=claude-sonnet-5-5`, `ANTHROPIC_EFFORT` | Evaluación principal |
-| `ollama` | `OLLAMA_BASE_URL=http://localhost:11434`, `OLLAMA_MODEL`, `OLLAMA_NUM_CTX` | Local, sin coste |
+| `ollama` (defecto) | `OLLAMA_BASE_URL`, `OLLAMA_MODEL=qwen3:8b`, `OLLAMA_NUM_CTX`, `OLLAMA_NUM_PREDICT`, `OLLAMA_THINK` | Evaluación principal, coste cero |
 | `openai_compat` | `OPENAI_COMPAT_BASE_URL`, `OPENAI_COMPAT_MODEL`, `OPENAI_COMPAT_API_KEY` (opcional) | llama.cpp server, LM Studio, vLLM |
-| `replay` | `REPLAY_FILE` | Pruebas y demostraciones sin red |
+| `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL=claude-sonnet-5-5`, `ANTHROPIC_EFFORT` | Opcional, de pago; no se usa en la evaluación |
+| `replay` | `REPLAY_FILE` | Pruebas y demostraciones sin modelo |
 
 ---
 
@@ -297,7 +319,7 @@ la evaluación (I7) se hacen después, en el equipo del autor.
 4. `make scenario S=E1 RUN=1` … para cada escenario; revisar síntomas (H4).
 5. `rca snapshot` de cada incidente; `rca correlate` y comprobar reducción > 90 % y
    presencia del evento causa (H5).
-6. `rca analyze --runs 3` con Anthropic y, opcionalmente, con un modelo local (H6).
+6. `minikube stop`, `ollama pull qwen3:8b` y `rca analyze --all --runs 3 --source saved` (H6).
 7. `rca evaluate` (H7) y sesiones de usabilidad con `ui/`.
 
 ---
@@ -311,4 +333,5 @@ la evaluación (I7) se hacen después, en el equipo del autor.
 | Desfase entre el reloj del runner y el del clúster | t0 se toma con el reloj del equipo y minikube comparte reloj con el host; se registra también el instante de la respuesta de `kubectl` |
 | Ráfagas enormes desbordan el contexto | Agregación + recorte a 150 eventos + límite de tokens comprobado antes de enviar |
 | El modelo local no respeta el esquema | Validación estricta y métrica de validez de esquema; sin reintentos |
+| El modelo local no cabe en memoria junto al clúster | Análisis sobre instantáneas con minikube parado; `qwen3:4b` como alternativa |
 | Rechazo del proveedor (refusal) | Se registra como `refused`; no se cambia de modelo en silencio (el identificador debe ser fijo) |

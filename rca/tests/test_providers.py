@@ -70,14 +70,15 @@ def test_ollama_sends_schema_and_deterministic_options(monkeypatch):
 
     def handler(url, body, headers):
         seen.update(url=url, body=body)
-        return {"status_code": 200, "json": {"model": "qwen3:14b", "message": {"content": '{"a": 1}'},
+        return {"status_code": 200, "json": {"model": "qwen3:8b", "message": {"content": '{"a": 1}'},
                                               "prompt_eval_count": 900, "eval_count": 200, "done_reason": "stop"}}
 
     patch_httpx_post(monkeypatch, handler)
-    response = OllamaProvider("http://localhost:11434/", "qwen3:14b", 16384, 42, 30).generate(REQUEST)
+    response = OllamaProvider("http://localhost:11434/", "qwen3:8b", 16384, 42, 30).generate(REQUEST)
     assert seen["url"] == "http://localhost:11434/api/chat"
     assert seen["body"]["format"] == {"type": "object"} and seen["body"]["stream"] is False
     assert seen["body"]["options"]["temperature"] == 0 and seen["body"]["options"]["num_ctx"] == 16384
+    assert seen["body"]["options"]["num_predict"] == 1000 and seen["body"]["think"] is False
     assert response.text == '{"a": 1}' and response.input_tokens == 900
 
 

@@ -38,9 +38,10 @@ class Settings(BaseSettings):
     max_input_tokens: int = 12_000
 
     # --- LLM (4.2.5) -----------------------------------------------------------------
-    llm_provider: Literal["anthropic", "ollama", "openai_compat", "replay"] = "anthropic"
+    # Por defecto, modelo local sin coste (Ollama). Anthropic es opcional y requiere API key.
+    llm_provider: Literal["anthropic", "ollama", "openai_compat", "replay"] = "ollama"
     llm_max_output_tokens: int = 16_000  # incluye el razonamiento interno del modelo
-    llm_timeout_s: float = 120.0
+    llm_timeout_s: float = 600.0  # un modelo local en CPU puede tardar minutos
     llm_seed: int = 42
 
     anthropic_api_key: SecretStr | None = None
@@ -48,8 +49,10 @@ class Settings(BaseSettings):
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
 
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen3:14b"
+    ollama_model: str = "qwen3:8b"
     ollama_num_ctx: int = 16_384
+    ollama_num_predict: int = 2048
+    ollama_think: bool = False  # razonamiento previo del modelo: mejora el análisis pero multiplica el tiempo en CPU
 
     openai_compat_base_url: str = "http://localhost:8080/v1"
     openai_compat_model: str = "local-model"

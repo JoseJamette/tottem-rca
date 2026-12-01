@@ -8,9 +8,9 @@ identificador de correlación; Filebeat y un recolector de eventos los llevan a
 Elasticsearch; tres escenarios de fallo reproducibles (caída de pod, latencia,
 capacidad) dejan registrada su causa real; un motor en Python reconstruye la línea
 temporal del incidente y pide a un modelo de lenguaje una hipótesis de causa raíz
-con evidencias verificables. El modelo puede ser **Anthropic** (por defecto
-`claude-sonnet-5-5`) o un **modelo local** (Ollama o un servidor compatible con
-OpenAI).
+con evidencias verificables. Por defecto el modelo es **local y gratuito** (Ollama,
+`qwen3:8b`); también admite cualquier servidor local compatible con OpenAI y,
+opcionalmente, la API de Anthropic.
 
 - Plan de ingeniería, método de RCA e hitos: [`docs/plan.md`](docs/plan.md)
 - Contratos de datos: [`docs/contratos-de-datos.md`](docs/contratos-de-datos.md)
@@ -46,14 +46,19 @@ make ui                                     # elegir «Muestras sintéticas»
 
 Copie `.env.example` a `.env` (no se versiona) y elija `LLM_PROVIDER`:
 
-| Proveedor | Configuración mínima |
-|---|---|
-| `anthropic` | `ANTHROPIC_API_KEY=…` (modelo por defecto `claude-sonnet-5-5`, `ANTHROPIC_EFFORT=medium`) |
-| `ollama` | `ollama serve`, `ollama pull qwen3:14b`, `OLLAMA_MODEL=qwen3:14b` |
-| `openai_compat` | `OPENAI_COMPAT_BASE_URL=http://localhost:8080/v1` (llama.cpp, LM Studio, vLLM) |
-| `replay` | `REPLAY_FILE=ruta/respuesta.json` (pruebas y demostraciones) |
+| Proveedor | Coste | Configuración mínima |
+|---|---|---|
+| `ollama` (por defecto) | Gratis, local | Instalar [Ollama](https://ollama.com), `ollama pull qwen3:8b` |
+| `openai_compat` | Gratis, local | `OPENAI_COMPAT_BASE_URL=http://localhost:8080/v1` (llama.cpp, LM Studio, vLLM) |
+| `anthropic` | De pago (opcional) | `ANTHROPIC_API_KEY=…` |
+| `replay` | — | `REPLAY_FILE=ruta/respuesta.json` (pruebas y demostraciones) |
 
-También puede elegirse por orden: `rca analyze E2-01 --runs 3 --provider ollama`.
+Con 16 GB de RAM y sin GPU, el modelo y el clúster no caben a la vez: primero se
+ejecutan los escenarios y se congelan los eventos (`rca snapshot --all`), después se
+para minikube (`minikube stop`) y se lanzan los análisis sobre las instantáneas.
+`qwen3:8b` necesita unos 6 GB; si el equipo va justo, `qwen3:4b` (unos 3 GB).
+
+También puede elegirse por orden: `rca analyze E2-01 --runs 3 --provider openai_compat`.
 Cada ejecución queda en `experiments/runs/<incidente>/<proveedor>__<modelo>/`, de
 modo que se pueden evaluar y comparar modelos por separado.
 
@@ -70,6 +75,8 @@ make deploy-app       # aplicación + Locust a 20 rps
 
 make scenario S=E1 RUN=1        # … hasta RUN=5, y lo mismo con E2 y E3
 rca snapshot --all              # congela los eventos de cada incidente
+minikube stop                   # libera memoria para el modelo local
+ollama pull qwen3:8b
 rca correlate --all
 rca baseline --all --source saved
 rca analyze --all --runs 3 --source saved
