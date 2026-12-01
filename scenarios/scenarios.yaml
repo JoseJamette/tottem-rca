@@ -1,0 +1,33 @@
+# Fichas operativas de los escenarios (tabla 11 de la memoria).
+# El runner (run_scenario.py) usa estos valores; la causa real se copia al registro del incidente.
+common:
+  namespace: app
+  base_users: 20            # 20 usuarios × 1 petición/s = 20 rps
+  stabilize_s: 120          # carga estable antes de t0 (tramo de normalidad)
+  window_before_s: 120
+
+E1:
+  name: "Caída de pod"
+  action: scale_to_zero
+  target: inventory
+  duration_s: 90
+  window_after_s: 300
+  ground_truth: {component: inventory, fault_type: crash}
+
+E2:
+  name: "Latencia inducida"
+  action: inject_delay
+  target: inventory
+  delay_ms: 2500
+  duration_s: 180
+  window_after_s: 300
+  ground_truth: {component: inventory, fault_type: latency}
+
+E3:
+  name: "Capacidad / escalado"
+  action: load_spike
+  target: orders
+  users: 120                # 120 rps
+  duration_s: 240
+  window_after_s: 360
+  ground_truth: {component: orders, fault_type: capacity}

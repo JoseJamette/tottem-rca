@@ -1,0 +1,36 @@
+# Generador de carga. Arranca solo con 20 usuarios × 1 petición/s = 20 rps (estado inicial).
+# El runner de escenarios cambia la carga por la API web de Locust (POST /swarm).
+# El ConfigMap "locustfile" se crea desde load/locustfile.py (make deploy-app).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: locust
+  namespace: app
+  labels: {app: locust}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: locust}}
+  template:
+    metadata:
+      labels: {app: locust}
+    spec:
+      containers:
+        - name: locust
+          image: locustio/locust:2.37.0
+          args: ["-f", "/mnt/locust/locustfile.py", "--host", "http://gateway:8000",
+                 "--users", "20", "--spawn-rate", "5", "--autostart", "--web-port", "8089"]
+          ports: [{containerPort: 8089, name: web}]
+          resources:
+            requests: {cpu: 200m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts: [{name: locustfile, mountPath: /mnt/locust}]
+      volumes:
+        - name: locustfile
+          configMap: {name: locustfile}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: locust, namespace: app}
+spec:
+  selector: {app: locust}
+  ports: [{port: 8089, targetPort: web, name: web}]

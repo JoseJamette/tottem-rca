@@ -1,0 +1,126 @@
+# Aplicación experimental: gateway (A) → orders (B) → inventory (C).
+# Parámetros comunes en el ConfigMap; los de inyección de fallos se cambian en caliente
+# por POST /admin/fault (ver scenarios/), no aquí, para no reiniciar pods.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: app
+data:
+  LOG_LEVEL: "INFO"
+  UPSTREAM_TIMEOUT_S: "2.0"
+  UPSTREAM_MAX_RETRIES: "2"
+  UPSTREAM_BACKOFF_BASE_S: "0.1"
+  SLOW_REQUEST_MS: "1000"
+  ORDERS_URL: "http://orders:8000"
+  INVENTORY_URL: "http://inventory:8000"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: app
+  labels: {app: gateway, tier: edge}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gateway}}
+  template:
+    metadata:
+      labels: {app: gateway, tier: edge}
+    spec:
+      containers:
+        - name: gateway
+          image: tottem/gateway:dev
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000, name: http}]
+          envFrom: [{configMapRef: {name: app-config}}]
+          env:
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 5}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: app
+  labels: {app: orders, tier: core}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: orders}}
+  template:
+    metadata:
+      labels: {app: orders, tier: core}
+    spec:
+      containers:
+        - name: orders
+          image: tottem/orders:dev
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000, name: http}]
+          envFrom: [{configMapRef: {name: app-config}}]
+          env:
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            # Trabajo de CPU por pedido; calibrar en H4 para que 20 rps ≈ 30-40 % del límite.
+            - {name: CPU_WORK_ITERATIONS, value: "3000"}
+            # Rechazo por saturación (evento "overload") por encima de N peticiones en curso.
+            - {name: MAX_INFLIGHT, value: "40"}
+          # request = limit = 250m (tabla 11, E3): la utilización del HPA se mide sobre la request.
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 5}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: app
+  labels: {app: inventory, tier: data}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: inventory}}
+  template:
+    metadata:
+      labels: {app: inventory, tier: data}
+    spec:
+      containers:
+        - name: inventory
+          image: tottem/inventory:dev
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000, name: http}]
+          envFrom: [{configMapRef: {name: app-config}}]
+          env:
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 5}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gateway, namespace: app}
+spec:
+  selector: {app: gateway}
+  ports: [{port: 8000, targetPort: http, name: http}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: orders, namespace: app}
+spec:
+  selector: {app: orders}
+  ports: [{port: 8000, targetPort: http, name: http}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: inventory, namespace: app}
+spec:
+  selector: {app: inventory}
+  ports: [{port: 8000, targetPort: http, name: http}]

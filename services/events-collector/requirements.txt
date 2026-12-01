@@ -1,0 +1,2 @@
+kubernetes==37.0.3
+elasticsearch==8.19.3

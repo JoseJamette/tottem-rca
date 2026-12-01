@@ -1,0 +1,96 @@
+# Filebeat como DaemonSet gestionado por ECK (recurso Beat). Sin Logstash:
+# los logs ya son JSON, así que Filebeat los decodifica, añade los metadatos de
+# Kubernetes y los envía directamente al índice logs-app-AAAA.MM.DD.
+# La plantilla de índice y la retención las crea `rca setup-es` (no Filebeat).
+apiVersion: beat.k8s.elastic.co/v1beta1
+kind: Beat
+metadata:
+  name: filebeat
+  namespace: elastic
+spec:
+  type: filebeat
+  version: 8.19.3
+  elasticsearchRef: {name: tottem}
+  config:
+    filebeat.inputs:
+      - type: filestream
+        id: app-containers
+        # Solo los contenedores del espacio de nombres "app" (formato <pod>_<ns>_<contenedor>-<id>.log).
+        paths: ["/var/log/containers/*_app_*.log"]
+        prospector.scanner.symlinks: true
+        parsers:
+          - container: {}
+          - ndjson:
+              target: ""
+              overwrite_keys: true
+              expand_keys: true
+              add_error_key: true
+        processors:
+          - add_kubernetes_metadata:
+              host: ${NODE_NAME}
+              matchers:
+                - logs_path: {logs_path: "/var/log/containers/"}
+          # Las líneas que no son eventos del esquema común (p. ej. trazas de uvicorn) se descartan.
+          - drop_event:
+              when:
+                not:
+                  has_fields: ["service.name"]
+          # Locust también vive en "app", pero no forma parte del sistema observado.
+          - drop_event:
+              when:
+                equals: {kubernetes.labels.app: locust}
+    output.elasticsearch:
+      index: "logs-app-%{+yyyy.MM.dd}"
+    setup.template.enabled: false
+    setup.ilm.enabled: false
+  daemonSet:
+    podTemplate:
+      spec:
+        serviceAccountName: filebeat
+        automountServiceAccountToken: true
+        terminationGracePeriodSeconds: 30
+        dnsPolicy: ClusterFirstWithHostNet
+        hostNetwork: true
+        securityContext: {runAsUser: 0}
+        containers:
+          - name: filebeat
+            env:
+              - name: NODE_NAME
+                valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            resources:
+              requests: {memory: 128Mi, cpu: 100m}
+              limits: {memory: 300Mi}
+            volumeMounts:
+              - {name: varlogcontainers, mountPath: /var/log/containers}
+              - {name: varlogpods, mountPath: /var/log/pods}
+              - {name: varlibdockercontainers, mountPath: /var/lib/docker/containers}
+        volumes:
+          - {name: varlogcontainers, hostPath: {path: /var/log/containers}}
+          - {name: varlogpods, hostPath: {path: /var/log/pods}}
+          - {name: varlibdockercontainers, hostPath: {path: /var/lib/docker/containers}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: filebeat
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, nodes]
+    verbs: [get, watch, list]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: filebeat
+  namespace: elastic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: filebeat
+subjects:
+  - {kind: ServiceAccount, name: filebeat, namespace: elastic}
+roleRef: {kind: ClusterRole, name: filebeat, apiGroup: rbac.authorization.k8s.io}
