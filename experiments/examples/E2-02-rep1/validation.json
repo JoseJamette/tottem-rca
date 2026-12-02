@@ -1,0 +1,40 @@
+{
+  "run_id": "e5d151aa9923",
+  "source_file": "experiments/runs/E2-02/ollama__qwen3-8b/rep-01-e5d151aa9923.json",
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "prompt_version": "1.0",
+  "prompt_sha256": "216aa29387bd3097e64504303d64df2c1dced9ceb5d917e511354e12e8f121f4",
+  "validation": {
+    "status": "grounded",
+    "issues": [],
+    "cited_ids": [
+      "ev-18",
+      "ev-17",
+      "ev-19",
+      "ev-20",
+      "ev-21",
+      "ev-22",
+      "ev-23",
+      "ev-16",
+      "ev-24",
+      "ev-27",
+      "ev-28"
+    ],
+    "missing_ids": []
+  },
+  "usage": {
+    "input_tokens": 3050,
+    "output_tokens": 588,
+    "duration_s": 43.88
+  },
+  "stop_reason": "stop",
+  "timeline_stats": {
+    "raw_events": 34086,
+    "after_filter": 20281,
+    "aggregated": 34,
+    "in_timeline": 34,
+    "truncated": 0
+  }
+}

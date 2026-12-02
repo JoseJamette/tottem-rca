@@ -1,0 +1,24 @@
+{
+  "schema_version": "1",
+  "incident_id": "E1-01",
+  "scenario": "E1",
+  "name": "Caída de pod",
+  "t0": "2026-12-01T16:34:31.604882Z",
+  "window_start": "2026-12-01T16:32:31.604882Z",
+  "window_end": "2026-12-01T16:39:31.604882Z",
+  "ground_truth": {
+    "component": "inventory",
+    "fault_type": "crash"
+  },
+  "action": {
+    "description": "scale_to_zero",
+    "params": {
+      "action": "scale_to_zero",
+      "target": "inventory",
+      "duration_s": 90
+    },
+    "started_at": "2026-12-01T16:34:31.604882Z",
+    "ended_at": "2026-12-01T16:36:01.806324Z"
+  },
+  "notes": ""
+}

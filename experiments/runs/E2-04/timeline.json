@@ -1,0 +1,1457 @@
+{
+  "schema_version": "1",
+  "incident_id": "E2-04",
+  "t0": "2026-12-01T17:33:13.969439Z",
+  "window_start": "2026-12-01T17:31:13.969439Z",
+  "window_end": "2026-12-01T17:38:13.969439Z",
+  "events": [
+    {
+      "id": "ev-01",
+      "first_ts": "2026-12-01T17:31:14.463000Z",
+      "last_ts": "2026-12-01T17:31:52.461000Z",
+      "count": 58,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 56.0,
+      "latency_avg_ms": 60.1,
+      "latency_max_ms": 86.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "66feaafe9c95",
+        "f28c8a9ee124",
+        "1cd6596f48a0"
+      ]
+    },
+    {
+      "id": "ev-02",
+      "first_ts": "2026-12-01T17:31:14.466000Z",
+      "last_ts": "2026-12-01T17:31:42.467000Z",
+      "count": 51,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 69.5,
+      "latency_max_ms": 90.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "09ae20c76784",
+        "66feaafe9c95",
+        "1cd6596f48a0"
+      ]
+    },
+    {
+      "id": "ev-03",
+      "first_ts": "2026-12-01T17:31:18.797000Z",
+      "last_ts": "2026-12-01T17:31:18.797000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-007 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "3013bc91efcb"
+      ]
+    },
+    {
+      "id": "ev-04",
+      "first_ts": "2026-12-01T17:31:38.002000Z",
+      "last_ts": "2026-12-01T17:31:39.591000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-026 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ab910f5ea415",
+        "9e913ae3523d"
+      ]
+    },
+    {
+      "id": "ev-05",
+      "first_ts": "2026-12-01T17:31:44.802000Z",
+      "last_ts": "2026-12-01T17:31:44.802000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-040 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "031f499c8883"
+      ]
+    },
+    {
+      "id": "ev-06",
+      "first_ts": "2026-12-01T17:31:47.467000Z",
+      "last_ts": "2026-12-01T17:31:52.463000Z",
+      "count": 13,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 74.5,
+      "latency_max_ms": 96.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "4c138233b177",
+        "22d41d8b42c8",
+        "3524c32acb29"
+      ]
+    },
+    {
+      "id": "ev-07",
+      "first_ts": "2026-12-01T17:31:54.418000Z",
+      "last_ts": "2026-12-01T17:31:59.596000Z",
+      "count": 3,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.7,
+      "latency_max_ms": 4.0,
+      "message": "GET /stock/sku-009 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "60a79a1b0a76",
+        "b8b41da8ec46",
+        "e5f98a501255"
+      ]
+    },
+    {
+      "id": "ev-08",
+      "first_ts": "2026-12-01T17:31:57.464000Z",
+      "last_ts": "2026-12-01T17:32:16.468000Z",
+      "count": 10,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 67.7,
+      "latency_max_ms": 70.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "c18fd6b6af0d",
+        "a057281ab082",
+        "7a4dc9737445"
+      ]
+    },
+    {
+      "id": "ev-09",
+      "first_ts": "2026-12-01T17:31:58.463000Z",
+      "last_ts": "2026-12-01T17:32:16.465000Z",
+      "count": 15,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 56.0,
+      "latency_avg_ms": 57.5,
+      "latency_max_ms": 62.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "a057281ab082",
+        "b602caf2d7ba",
+        "a1eb21a592ca"
+      ]
+    },
+    {
+      "id": "ev-10",
+      "first_ts": "2026-12-01T17:32:04.795000Z",
+      "last_ts": "2026-12-01T17:32:06.003000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-024 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "798dba3aaf25",
+        "87991a01e4fd"
+      ]
+    },
+    {
+      "id": "ev-11",
+      "first_ts": "2026-12-01T17:32:21.472000Z",
+      "last_ts": "2026-12-01T17:32:21.472000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-021 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "2342d96e4cd1"
+      ]
+    },
+    {
+      "id": "ev-12",
+      "first_ts": "2026-12-01T17:32:21.473000Z",
+      "last_ts": "2026-12-01T17:32:29.466000Z",
+      "count": 13,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 69.9,
+      "latency_max_ms": 88.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "448ece5a876d",
+        "2342d96e4cd1",
+        "7fc0c2b65ba7"
+      ]
+    },
+    {
+      "id": "ev-13",
+      "first_ts": "2026-12-01T17:32:21.475000Z",
+      "last_ts": "2026-12-01T17:32:30.464000Z",
+      "count": 10,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 56.0,
+      "latency_avg_ms": 60.2,
+      "latency_max_ms": 78.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "2342d96e4cd1",
+        "7fc0c2b65ba7",
+        "216873af20a5"
+      ]
+    },
+    {
+      "id": "ev-14",
+      "first_ts": "2026-12-01T17:32:39.552000Z",
+      "last_ts": "2026-12-01T17:32:57.546000Z",
+      "count": 16,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 56.0,
+      "latency_avg_ms": 77.9,
+      "latency_max_ms": 149.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "470bbf20f82d",
+        "46a3b215dc55",
+        "31b1ca4ff561"
+      ]
+    },
+    {
+      "id": "ev-15",
+      "first_ts": "2026-12-01T17:32:39.556000Z",
+      "last_ts": "2026-12-01T17:32:57.549000Z",
+      "count": 23,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 83.6,
+      "latency_max_ms": 156.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "470bbf20f82d",
+        "46a3b215dc55",
+        "31b1ca4ff561"
+      ]
+    },
+    {
+      "id": "ev-16",
+      "first_ts": "2026-12-01T17:32:42.003000Z",
+      "last_ts": "2026-12-01T17:32:44.398000Z",
+      "count": 3,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.3,
+      "latency_max_ms": 3.0,
+      "message": "GET /stock/sku-023 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "9acb6602eb7e",
+        "b020c9af280b",
+        "82988f441548"
+      ]
+    },
+    {
+      "id": "ev-17",
+      "first_ts": "2026-12-01T17:32:51.001000Z",
+      "last_ts": "2026-12-01T17:32:51.001000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 3.0,
+      "latency_avg_ms": 3.0,
+      "latency_max_ms": 3.0,
+      "message": "GET /stock/sku-037 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "f5c67700ed18"
+      ]
+    },
+    {
+      "id": "ev-18",
+      "first_ts": "2026-12-01T17:33:00.795000Z",
+      "last_ts": "2026-12-01T17:33:00.796000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-036 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "04d1e10dd6bf",
+        "7062d9f79081"
+      ]
+    },
+    {
+      "id": "ev-19",
+      "first_ts": "2026-12-01T17:33:16.055000Z",
+      "last_ts": "2026-12-01T17:36:15.775000Z",
+      "count": 1134,
+      "service": "gateway",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "upstream_error",
+      "error_type": "timeout",
+      "upstream": "orders",
+      "status_codes": [
+        504
+      ],
+      "latency_min_ms": 2001.0,
+      "latency_avg_ms": 2004.7,
+      "latency_max_ms": 2076.0,
+      "message": "Timeout calling orders /orders (attempt 1/3)",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "9f9627b1e9f4",
+        "9fbb9b0cfd60"
+      ]
+    },
+    {
+      "id": "ev-20",
+      "first_ts": "2026-12-01T17:33:16.058000Z",
+      "last_ts": "2026-12-01T17:36:16.121000Z",
+      "count": 3366,
+      "service": "orders",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "upstream_error",
+      "error_type": "timeout",
+      "upstream": "inventory",
+      "status_codes": [
+        504
+      ],
+      "latency_min_ms": 2002.0,
+      "latency_avg_ms": 2014.5,
+      "latency_max_ms": 2297.0,
+      "message": "Timeout calling inventory /stock/sku-044 (attempt 1/3)",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "9f9627b1e9f4",
+        "9fbb9b0cfd60"
+      ]
+    },
+    {
+      "id": "ev-21",
+      "first_ts": "2026-12-01T17:33:16.558000Z",
+      "last_ts": "2026-12-01T17:36:16.482000Z",
+      "count": 3366,
+      "service": "inventory",
+      "source": "app",
+      "level": "WARN",
+      "event_type": "slow_request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2499.0,
+      "latency_avg_ms": 2501.2,
+      "latency_max_ms": 2548.0,
+      "message": "GET /stock/sku-044 completed slowly in 2501 ms",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "9f9627b1e9f4",
+        "9fbb9b0cfd60"
+      ]
+    },
+    {
+      "id": "ev-22",
+      "first_ts": "2026-12-01T17:33:18.371000Z",
+      "last_ts": "2026-12-01T17:36:14.029000Z",
+      "count": 4562,
+      "service": "orders",
+      "source": "app",
+      "level": "WARN",
+      "event_type": "overload",
+      "error_type": "overload",
+      "upstream": null,
+      "status_codes": [
+        503
+      ],
+      "latency_min_ms": 0.0,
+      "latency_avg_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "message": "Rejected POST /orders: 40 requests in flight (limit 40)",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "8ceda4e50f4b",
+        "9f9627b1e9f4"
+      ]
+    },
+    {
+      "id": "ev-23",
+      "first_ts": "2026-12-01T17:33:18.374000Z",
+      "last_ts": "2026-12-01T17:36:14.032000Z",
+      "count": 4562,
+      "service": "gateway",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "upstream_error",
+      "error_type": "http_5xx",
+      "upstream": "orders",
+      "status_codes": [
+        503
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 7.0,
+      "latency_max_ms": 205.0,
+      "message": "HTTP 503 from orders /orders (attempt 3/3)",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "8ceda4e50f4b",
+        "9f9627b1e9f4"
+      ]
+    },
+    {
+      "id": "ev-24",
+      "first_ts": "2026-12-01T17:33:18.375000Z",
+      "last_ts": "2026-12-01T17:36:14.033000Z",
+      "count": 1521,
+      "service": "gateway",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "request_failed",
+      "error_type": "http_5xx",
+      "upstream": "orders",
+      "status_codes": [
+        503
+      ],
+      "latency_min_ms": 309.0,
+      "latency_avg_ms": 1061.2,
+      "latency_max_ms": 4382.0,
+      "message": "POST /checkout failed with 503 (http_5xx)",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "9f9627b1e9f4",
+        "9fbb9b0cfd60"
+      ]
+    },
+    {
+      "id": "ev-25",
+      "first_ts": "2026-12-01T17:33:20.376000Z",
+      "last_ts": "2026-12-01T17:36:16.140000Z",
+      "count": 1111,
+      "service": "orders",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "request_failed",
+      "error_type": "timeout",
+      "upstream": "inventory",
+      "status_codes": [
+        504
+      ],
+      "latency_min_ms": 6316.0,
+      "latency_avg_ms": 6354.5,
+      "latency_max_ms": 6908.0,
+      "message": "POST /orders failed with 504 (timeout)",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ff8ab4ca61a2",
+        "9f9627b1e9f4",
+        "9fbb9b0cfd60"
+      ]
+    },
+    {
+      "id": "ev-26",
+      "first_ts": "2026-12-01T17:33:24.816000Z",
+      "last_ts": "2026-12-01T17:36:15.501000Z",
+      "count": 371,
+      "service": "gateway",
+      "source": "app",
+      "level": "ERROR",
+      "event_type": "request_failed",
+      "error_type": "timeout",
+      "upstream": "orders",
+      "status_codes": [
+        504
+      ],
+      "latency_min_ms": 2309.0,
+      "latency_avg_ms": 3346.4,
+      "latency_max_ms": 6391.0,
+      "message": "POST /checkout failed with 504 (timeout)",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "3e5a321d8db0",
+        "cc51fcd12726",
+        "119126e58d57"
+      ]
+    },
+    {
+      "id": "ev-27",
+      "first_ts": "2026-12-01T17:36:14.037000Z",
+      "last_ts": "2026-12-01T17:36:18.024000Z",
+      "count": 52,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 71.0,
+      "latency_avg_ms": 518.3,
+      "latency_max_ms": 980.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "27128ffde4fa",
+        "bda8a6a4208d",
+        "08e62437618d"
+      ]
+    },
+    {
+      "id": "ev-28",
+      "first_ts": "2026-12-01T17:36:14.086000Z",
+      "last_ts": "2026-12-01T17:36:17.126000Z",
+      "count": 27,
+      "service": "orders",
+      "source": "app",
+      "level": "WARN",
+      "event_type": "slow_request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 1017.0,
+      "latency_avg_ms": 3149.5,
+      "latency_max_ms": 5070.0,
+      "message": "POST /orders completed slowly in 4331 ms",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "9d26c6d36f03",
+        "79e0dc219947",
+        "9800751edc2d"
+      ]
+    },
+    {
+      "id": "ev-29",
+      "first_ts": "2026-12-01T17:36:14.087000Z",
+      "last_ts": "2026-12-01T17:36:17.130000Z",
+      "count": 16,
+      "service": "gateway",
+      "source": "app",
+      "level": "WARN",
+      "event_type": "slow_request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 1197.0,
+      "latency_avg_ms": 2323.6,
+      "latency_max_ms": 3261.0,
+      "message": "POST /checkout completed slowly in 2327 ms",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "9f6982c67512",
+        "9800751edc2d",
+        "79e0dc219947"
+      ]
+    },
+    {
+      "id": "ev-30",
+      "first_ts": "2026-12-01T17:36:14.826000Z",
+      "last_ts": "2026-12-01T17:36:16.328000Z",
+      "count": 8,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-033 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "853b50c9604b",
+        "b6f7e7c8f931",
+        "1e66d90bb81c"
+      ]
+    },
+    {
+      "id": "ev-31",
+      "first_ts": "2026-12-01T17:36:14.834000Z",
+      "last_ts": "2026-12-01T17:36:18.022000Z",
+      "count": 59,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 456.1,
+      "latency_max_ms": 805.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "b5341932612c",
+        "853b50c9604b",
+        "bda8a6a4208d"
+      ]
+    },
+    {
+      "id": "ev-32",
+      "first_ts": "2026-12-01T17:36:25.120000Z",
+      "last_ts": "2026-12-01T17:36:35.119000Z",
+      "count": 7,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 61.0,
+      "latency_avg_ms": 65.0,
+      "latency_max_ms": 69.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "c6644d9f9c0c",
+        "9293f4d4ceb6",
+        "b50cce8c7cd1"
+      ]
+    },
+    {
+      "id": "ev-33",
+      "first_ts": "2026-12-01T17:36:25.122000Z",
+      "last_ts": "2026-12-01T17:36:35.121000Z",
+      "count": 8,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 66.0,
+      "latency_avg_ms": 72.8,
+      "latency_max_ms": 77.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "c6644d9f9c0c",
+        "9293f4d4ceb6",
+        "b50cce8c7cd1"
+      ]
+    },
+    {
+      "id": "ev-34",
+      "first_ts": "2026-12-01T17:36:43.018000Z",
+      "last_ts": "2026-12-01T17:36:46.017000Z",
+      "count": 5,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 60.0,
+      "latency_avg_ms": 64.0,
+      "latency_max_ms": 68.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "346b3af75269",
+        "4b7998cc44ba",
+        "dbb5fc68fd30"
+      ]
+    },
+    {
+      "id": "ev-35",
+      "first_ts": "2026-12-01T17:36:43.020000Z",
+      "last_ts": "2026-12-01T17:36:46.020000Z",
+      "count": 5,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 68.0,
+      "latency_avg_ms": 72.8,
+      "latency_max_ms": 79.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "346b3af75269",
+        "4b7998cc44ba",
+        "dbb5fc68fd30"
+      ]
+    },
+    {
+      "id": "ev-36",
+      "first_ts": "2026-12-01T17:36:51.021000Z",
+      "last_ts": "2026-12-01T17:36:52.120000Z",
+      "count": 3,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 64.0,
+      "latency_avg_ms": 67.0,
+      "latency_max_ms": 70.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "6ba7bae32cd5",
+        "98231ca3e6ad",
+        "09221d7b0948"
+      ]
+    },
+    {
+      "id": "ev-37",
+      "first_ts": "2026-12-01T17:36:51.023000Z",
+      "last_ts": "2026-12-01T17:36:52.123000Z",
+      "count": 4,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 69.0,
+      "latency_avg_ms": 76.5,
+      "latency_max_ms": 85.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "6ba7bae32cd5",
+        "277925c7ac44",
+        "98231ca3e6ad"
+      ]
+    },
+    {
+      "id": "ev-38",
+      "first_ts": "2026-12-01T17:36:51.861000Z",
+      "last_ts": "2026-12-01T17:36:51.861000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-025 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "923377e49fd8"
+      ]
+    },
+    {
+      "id": "ev-39",
+      "first_ts": "2026-12-01T17:36:58.355000Z",
+      "last_ts": "2026-12-01T17:36:58.355000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 3.0,
+      "latency_avg_ms": 3.0,
+      "latency_max_ms": 3.0,
+      "message": "GET /stock/sku-041 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "f2f1e7f71bb9"
+      ]
+    },
+    {
+      "id": "ev-40",
+      "first_ts": "2026-12-01T17:37:04.113000Z",
+      "last_ts": "2026-12-01T17:37:06.117000Z",
+      "count": 3,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 63.0,
+      "latency_avg_ms": 63.0,
+      "latency_max_ms": 63.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "41e215cd4201",
+        "f6fc54bd9d8d",
+        "7e649bfd95a6"
+      ]
+    },
+    {
+      "id": "ev-41",
+      "first_ts": "2026-12-01T17:37:04.115000Z",
+      "last_ts": "2026-12-01T17:37:06.120000Z",
+      "count": 3,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 68.0,
+      "latency_avg_ms": 70.0,
+      "latency_max_ms": 71.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "41e215cd4201",
+        "f6fc54bd9d8d",
+        "7e649bfd95a6"
+      ]
+    },
+    {
+      "id": "ev-42",
+      "first_ts": "2026-12-01T17:37:17.946000Z",
+      "last_ts": "2026-12-01T17:37:19.941000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-040 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "169674f2dd20",
+        "d917a6692690"
+      ]
+    },
+    {
+      "id": "ev-43",
+      "first_ts": "2026-12-01T17:37:18.019000Z",
+      "last_ts": "2026-12-01T17:37:19.015000Z",
+      "count": 3,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 59.0,
+      "latency_avg_ms": 61.0,
+      "latency_max_ms": 64.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ea3b6e4a0273",
+        "3373c1dcb4d9",
+        "52b93a5580ce"
+      ]
+    },
+    {
+      "id": "ev-44",
+      "first_ts": "2026-12-01T17:37:18.020000Z",
+      "last_ts": "2026-12-01T17:37:18.117000Z",
+      "count": 2,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 68.0,
+      "latency_avg_ms": 68.5,
+      "latency_max_ms": 69.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ea3b6e4a0273",
+        "3373c1dcb4d9"
+      ]
+    },
+    {
+      "id": "ev-45",
+      "first_ts": "2026-12-01T17:37:27.050000Z",
+      "last_ts": "2026-12-01T17:37:27.050000Z",
+      "count": 1,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 4.0,
+      "latency_avg_ms": 4.0,
+      "latency_max_ms": 4.0,
+      "message": "GET /stock/sku-041 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "515da9ee50fd"
+      ]
+    },
+    {
+      "id": "ev-46",
+      "first_ts": "2026-12-01T17:37:29.614000Z",
+      "last_ts": "2026-12-01T17:37:29.614000Z",
+      "count": 1,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 59.0,
+      "latency_avg_ms": 59.0,
+      "latency_max_ms": 59.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "6495efe6c5ec"
+      ]
+    },
+    {
+      "id": "ev-47",
+      "first_ts": "2026-12-01T17:37:36.015000Z",
+      "last_ts": "2026-12-01T17:37:36.211000Z",
+      "count": 4,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 56.0,
+      "latency_avg_ms": 65.2,
+      "latency_max_ms": 74.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "fe9b1886a33e",
+        "32e2429cd485",
+        "328b7c6bd5ff"
+      ]
+    },
+    {
+      "id": "ev-48",
+      "first_ts": "2026-12-01T17:37:36.114000Z",
+      "last_ts": "2026-12-01T17:37:36.215000Z",
+      "count": 3,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 68.0,
+      "latency_avg_ms": 75.3,
+      "latency_max_ms": 81.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "32e2429cd485",
+        "328b7c6bd5ff",
+        "d493b6ae5e5c"
+      ]
+    },
+    {
+      "id": "ev-49",
+      "first_ts": "2026-12-01T17:37:46.213000Z",
+      "last_ts": "2026-12-01T17:37:47.064000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.0,
+      "latency_max_ms": 2.0,
+      "message": "GET /stock/sku-025 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "f80bea3750e6",
+        "81908518cc06"
+      ]
+    },
+    {
+      "id": "ev-50",
+      "first_ts": "2026-12-01T17:37:55.868000Z",
+      "last_ts": "2026-12-01T17:38:00.303000Z",
+      "count": 2,
+      "service": "inventory",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 2.0,
+      "latency_avg_ms": 2.5,
+      "latency_max_ms": 3.0,
+      "message": "GET /stock/sku-027 completed",
+      "pods": [
+        "inventory-8c8d59b85-9jpbl"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "ce953a55a184",
+        "d8f4aaa6d730"
+      ]
+    },
+    {
+      "id": "ev-51",
+      "first_ts": "2026-12-01T17:38:06.222000Z",
+      "last_ts": "2026-12-01T17:38:06.412000Z",
+      "count": 5,
+      "service": "gateway",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 69.0,
+      "latency_avg_ms": 96.4,
+      "latency_max_ms": 129.0,
+      "message": "POST /checkout completed",
+      "pods": [
+        "gateway-799bf75574-ds4kq"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "aebe5abb62eb",
+        "d325da9096db",
+        "1d11a57924c3"
+      ]
+    },
+    {
+      "id": "ev-52",
+      "first_ts": "2026-12-01T17:38:06.300000Z",
+      "last_ts": "2026-12-01T17:38:06.300000Z",
+      "count": 1,
+      "service": "orders",
+      "source": "app",
+      "level": "INFO",
+      "event_type": "request",
+      "error_type": "none",
+      "upstream": null,
+      "status_codes": [
+        200
+      ],
+      "latency_min_ms": 102.0,
+      "latency_avg_ms": 102.0,
+      "latency_max_ms": 102.0,
+      "message": "POST /orders completed",
+      "pods": [
+        "orders-67fc4d5699-dnpd4"
+      ],
+      "k8s_objects": [],
+      "sample_correlation_ids": [
+        "1d11a57924c3"
+      ]
+    }
+  ],
+  "stats": {
+    "raw_events": 34442,
+    "after_filter": 20446,
+    "aggregated": 52,
+    "in_timeline": 52,
+    "truncated": 0
+  },
+  "params": {
+    "noise_percentile": 95.0,
+    "burst_gap_s": 5.0,
+    "max_events": 150,
+    "latency_thresholds_ms": {
+      "inventory": 1.0,
+      "orders": 55.0,
+      "gateway": 65.0
+    }
+  }
+}

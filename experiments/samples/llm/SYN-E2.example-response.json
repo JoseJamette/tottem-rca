@@ -1,0 +1,28 @@
+{
+  "hipotesis": [
+    {
+      "rango": 1,
+      "componente": "inventory",
+      "tipo_fallo": "latency",
+      "descripcion": "inventory empieza a responder en unos 2,5 s, por encima del timeout de 2 s de orders.",
+      "evidencias": ["ev-35", "ev-34"]
+    },
+    {
+      "rango": 2,
+      "componente": "orders",
+      "tipo_fallo": "capacity",
+      "descripcion": "orders podría estar saturado por los reintentos y no atender a tiempo a gateway.",
+      "evidencias": ["ev-37", "ev-33"]
+    },
+    {
+      "rango": 3,
+      "componente": "gateway",
+      "tipo_fallo": "other",
+      "descripcion": "Un fallo propio de gateway explicaría sus 504, aunque no hay errores suyos sin upstream.",
+      "evidencias": ["ev-36"]
+    }
+  ],
+  "explicacion": "Desde t0+2,2 s orders agota el timeout al llamar a inventory (ev-34) y, a la vez, inventory registra peticiones correctas pero lentas de unos 2,5 s (ev-35). Como las peticiones se registran al terminar, el aviso de inventory aparece después del timeout de orders aunque la lentitud empezó antes. Los timeouts de gateway hacia orders (ev-33) y los 504 finales (ev-36, ev-37) son la propagación hacia arriba de esa latencia, amplificada por los reintentos. Al desaparecer la latencia (ev-39) todo vuelve a la normalidad.",
+  "sintomas_secundarios": ["ev-33", "ev-34", "ev-36", "ev-37"],
+  "confianza": "alta"
+}

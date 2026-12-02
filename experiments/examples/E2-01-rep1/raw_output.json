@@ -1,0 +1,101 @@
+{
+  "hipotesis": [
+    {
+      "rango": 1,
+      "componente": "orders",
+      "tipo_fallo": "capacity",
+      "descripcion": "El servicio orders se saturó debido a una alta carga de peticiones, lo que provocó que rechazara nuevas solicitudes con 503 (overload).",
+      "evidencias": [
+        "ev-28",
+        "ev-27",
+        "ev-26",
+        "ev-33",
+        "ev-30",
+        "ev-31",
+        "ev-32",
+        "ev-29",
+        "ev-23",
+        "ev-24",
+        "ev-25",
+        "ev-34",
+        "ev-36",
+        "ev-37",
+        "ev-38",
+        "ev-39",
+        "ev-40",
+        "ev-41",
+        "ev-42",
+        "ev-43",
+        "ev-44"
+      ]
+    },
+    {
+      "rango": 2,
+      "componente": "inventory",
+      "tipo_fallo": "latency",
+      "descripcion": "El servicio inventory experimentó una latencia elevada, lo que provocó timeouts en las llamadas salientes de orders, generando errores 504 y 503.",
+      "evidencias": [
+        "ev-24",
+        "ev-25",
+        "ev-29",
+        "ev-34",
+        "ev-36",
+        "ev-37",
+        "ev-38",
+        "ev-39",
+        "ev-40",
+        "ev-41",
+        "ev-42",
+        "ev-43",
+        "ev-44"
+      ]
+    },
+    {
+      "rango": 3,
+      "componente": "gateway",
+      "tipo_fallo": "latency",
+      "descripcion": "El gateway experimentó una latencia elevada debido a la acumulación de errores en orders, lo que provocó timeouts y reintentos fallidos.",
+      "evidencias": [
+        "ev-23",
+        "ev-26",
+        "ev-27",
+        "ev-30",
+        "ev-31",
+        "ev-32",
+        "ev-33",
+        "ev-36",
+        "ev-37",
+        "ev-38",
+        "ev-39",
+        "ev-40",
+        "ev-41",
+        "ev-42",
+        "ev-43",
+        "ev-44"
+      ]
+    }
+  ],
+  "explicacion": "La causa raíz más probable es la saturación del servicio orders debido a una alta carga de peticiones. Esto se evidencia en el evento ev-28, donde orders rechaza peticiones con 503 debido a que tiene más de 40 en curso. Este fallo se propaga hacia gateway, que intenta reintentar las llamadas a orders, lo que genera timeouts y errores 504 (ev-23, ev-26, ev-30, ev-31, ev-32, ev-33). Además, la latencia en inventory (ev-24, ev-25) también contribuye a la acumulación de errores en orders, lo que refuerza la saturación del servicio.",
+  "sintomas_secundarios": [
+    "ev-23",
+    "ev-24",
+    "ev-25",
+    "ev-26",
+    "ev-27",
+    "ev-29",
+    "ev-30",
+    "ev-31",
+    "ev-32",
+    "ev-33",
+    "ev-36",
+    "ev-37",
+    "ev-38",
+    "ev-39",
+    "ev-40",
+    "ev-41",
+    "ev-42",
+    "ev-43",
+    "ev-44"
+  ],
+  "confianza": "alta"
+}

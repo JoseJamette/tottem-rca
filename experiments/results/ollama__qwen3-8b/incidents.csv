@@ -1,0 +1,16 @@
+incident_id,scenario,expected,runs,stable,baseline_b,baseline_b_component,baseline_b_full,raw_events,timeline_events,reduction_pct
+E1-01,E1,inventory/crash,5,True,inventory/crash,True,True,27586,58,99.8
+E1-02,E1,inventory/crash,5,True,inventory/crash,True,True,27612,66,99.8
+E1-03,E1,inventory/crash,5,True,inventory/crash,True,True,27577,58,99.8
+E1-04,E1,inventory/crash,5,True,inventory/crash,True,True,27591,73,99.7
+E1-05,E1,inventory/crash,5,True,inventory/crash,True,True,27551,80,99.7
+E2-01,E2,inventory/latency,5,True,gateway/latency,False,False,33927,44,99.9
+E2-02,E2,inventory/latency,5,True,gateway/latency,False,False,34086,34,99.9
+E2-03,E2,inventory/latency,5,True,gateway/latency,False,False,34197,32,99.9
+E2-04,E2,inventory/latency,5,True,gateway/latency,False,False,34442,52,99.8
+E2-05,E2,inventory/latency,5,True,gateway/latency,False,False,34334,42,99.9
+E3-01,E3,orders/capacity,5,True,gateway/latency,False,False,56127,88,99.8
+E3-02,E3,orders/capacity,5,False,orders/latency,True,False,55105,89,99.8
+E3-03,E3,orders/capacity,5,True,gateway/latency,False,False,60421,84,99.9
+E3-04,E3,orders/capacity,5,False,gateway/latency,False,False,55274,104,99.8
+E3-05,E3,orders/capacity,5,True,gateway/latency,False,False,53795,85,99.8

@@ -1,0 +1,248 @@
+{
+  "schema_version": "1",
+  "run_id": "8a950729fa26",
+  "incident_id": "E2-01",
+  "repetition": 2,
+  "created_at": "2026-12-01T19:51:44.580254Z",
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "served_model": "qwen3:8b",
+  "prompt_version": "1.0",
+  "prompt_sha256": "724cf51de5a8a3a526105edae97bdb40d16f66b3163ecfcf2e3080ba2e158d0f",
+  "system_prompt": "Eres un asistente de diagnóstico para ingenieros de operaciones (SRE) que atienden un incidente en una aplicación de microservicios desplegada sobre Kubernetes. Recibirás la arquitectura del sistema y la línea temporal de eventos de observabilidad (logs agregados y eventos del orquestador) alrededor del instante de la alerta. Tu tarea es proponer la causa raíz.\n\nReglas:\n1. Distingue la causa raíz (el fallo inicial) de los síntomas secundarios que ese fallo provoca en otros componentes.\n2. Razona con el orden temporal y con las dependencias entre servicios: un fallo se propaga hacia los servicios que invocan al componente afectado, no en sentido contrario. El campo \"upstream\" indica a qué servicio se estaba llamando cuando se produjo un error.\n3. Los eventos del orquestador (pods, réplicas, autoescalado, sondas) pueden ser causa o reacción; justifica cuál de las dos son.\n4. Propón exactamente tres hipótesis distintas, ordenadas por probabilidad (rango 1 = más probable).\n5. Cada hipótesis debe citar en \"evidencias\" al menos un identificador de evento (ev-NN) que la sustente. Usa únicamente identificadores que aparezcan en la línea temporal; no inventes eventos.\n6. \"componente\" debe ser uno de los servicios de la arquitectura. \"tipo_fallo\" debe ser: crash (caída o indisponibilidad del componente), latency (degradación del tiempo de respuesta), capacity (capacidad insuficiente o saturación por carga) u other (cualquier otro).\n7. En \"sintomas_secundarios\" enumera los identificadores de los eventos que consideras consecuencia del fallo y no su causa.\n8. \"explicacion\" justifica la hipótesis 1 en español, en 120 palabras como máximo, haciendo referencia a los eventos por su identificador.\n9. \"confianza\" es alta, media o baja según lo concluyente que sea la evidencia.\n",
+  "user_prompt": "## Arquitectura\n- gateway: Pasarela (servicio A). Recibe las compras de los clientes (POST /checkout) e invoca a orders. Invoca a: orders. Réplicas: 1.\n- orders: Pedidos (servicio B). Valida el pedido (trabajo de CPU) y consulta la disponibilidad a inventory. Invoca a: inventory. Réplicas: 1 a 3, con HorizontalPodAutoscaler por CPU (objetivo 70 % sobre 250m). Rechaza peticiones con 503 (evento overload) si tiene más de 40 en curso.\n- inventory: Inventario (servicio C). Devuelve la disponibilidad de un producto desde memoria. Invoca a: ninguno. Réplicas: 1.\n- Llamadas entre servicios: timeout de 2 s; hasta 2 reintentos (3 intentos) con espera exponencial de 0,1 s y 0,2 s, también ante 5xx.\n- Registro: Cada servicio registra un evento por petición entrante terminada (INFO correcta, WARN si tarda más de 1000 ms, ERROR si responde 5xx) y un evento ERROR por cada intento fallido de llamada saliente, con el servicio invocado en \"upstream\". Los eventos de Kubernetes (pods, réplicas, HPA, sondas) proceden del orquestador, no de la aplicación.\n- Plataforma: Kubernetes de un solo nodo (reloj común para todos los pods).\n\n## Incidente\nInstante de la alerta (t0): 2026-12-01T17:11:18.179195+00:00\nVentana analizada: de t0−120 s a t0+300 s. Los tiempos de la tabla son segundos relativos a t0.\nLos eventos repetidos están agregados: \"n\" es el número de eventos originales, \"inicio_s\" y \"fin_s\" el primero y el último. Las peticiones correctas con latencia normal se han omitido.\n\n## Línea temporal (44 eventos agregados a partir de 33927 eventos en bruto)\nid | inicio_s | fin_s | servicio | origen | nivel | tipo | error | upstream | n | lat_ms min/media/max | http | mensaje\nev-01 | -119.8 | -113.6 | inventory | app | INFO | request | none | - | 6 | 1/1/1 | 200 | GET /stock/sku-041 completed\nev-02 | -118.5 | -115.5 | orders | app | INFO | request | none | - | 5 | 9/10/11 | 200 | POST /orders completed\nev-03 | -118.5 | -118.5 | gateway | app | INFO | request | none | - | 3 | 14/14/15 | 200 | POST /checkout completed\nev-04 | -110.5 | -108.5 | orders | app | INFO | request | none | - | 6 | 9/10/10 | 200 | POST /orders completed\nev-05 | -110.5 | -107.5 | gateway | app | INFO | request | none | - | 3 | 14/14/15 | 200 | POST /checkout completed\nev-06 | -106.5 | -66.8 | inventory | app | INFO | request | none | - | 32 | 1/1/1 | 200 | GET /stock/sku-038 completed\nev-07 | -99.5 | -97.5 | gateway | app | INFO | request | none | - | 4 | 14/21/25 | 200 | POST /checkout completed\nev-08 | -98.5 | -97.5 | orders | app | INFO | request | none | - | 3 | 9/9/9 | 200 | POST /orders completed\nev-09 | -90.5 | -78.5 | orders | app | INFO | request | none | - | 16 | 9/10/17 | 200 | POST /orders completed\nev-10 | -86.7 | -86.7 | gateway | app | INFO | request | none | - | 2 | 22/22/22 | 200 | POST /checkout completed\nev-11 | -78.5 | -75.5 | gateway | app | INFO | request | none | - | 3 | 14/15/15 | 200 | POST /checkout completed\nev-12 | -70.5 | -66.5 | orders | app | INFO | request | none | - | 3 | 9/9/9 | 200 | POST /orders completed\nev-13 | -70.5 | -70.5 | gateway | app | INFO | request | none | - | 1 | 14/14/14 | 200 | POST /checkout completed\nev-14 | -63.6 | -49.5 | gateway | app | INFO | request | none | - | 11 | 14/16/21 | 200 | POST /checkout completed\nev-15 | -60.5 | -56.5 | orders | app | INFO | request | none | - | 7 | 9/10/11 | 200 | POST /orders completed\nev-16 | -59.5 | -0.6 | inventory | app | INFO | request | none | - | 62 | 1/1/1 | 200 | GET /stock/sku-022 completed\nev-17 | -49.5 | -28.5 | orders | app | INFO | request | none | - | 22 | 9/9/11 | 200 | POST /orders completed\nev-18 | -41.5 | -38.5 | gateway | app | INFO | request | none | - | 7 | 14/14/15 | 200 | POST /checkout completed\nev-19 | -31.7 | -25.5 | gateway | app | INFO | request | none | - | 8 | 14/16/21 | 200 | POST /checkout completed\nev-20 | -22.5 | -8.5 | orders | app | INFO | request | none | - | 15 | 9/12/19 | 200 | POST /orders completed\nev-21 | -18.5 | -1.5 | gateway | app | INFO | request | none | - | 26 | 14/16/25 | 200 | POST /checkout completed\nev-22 | -0.5 | -0.5 | orders | app | INFO | request | none | - | 1 | 9/9/9 | 200 | POST /orders completed\nev-23 | +2.2 | +181.9 | gateway | app | ERROR | upstream_error | timeout | orders | 1145 | 2000/2002/2020 | 504 | Timeout calling orders /orders (attempt 1/3)\nev-24 | +2.2 | +181.9 | orders | app | ERROR | upstream_error | timeout | inventory | 3394 | 2000/2003/2022 | 504 | Timeout calling inventory /stock/sku-043 (attempt 1/3)\nev-25 | +2.7 | +182.4 | inventory | app | WARN | slow_request | none | - | 3394 | 2499/2500/2521 | 200 | GET /stock/sku-043 completed slowly in 2501 ms\nev-26 | +4.5 | +179.6 | gateway | app | ERROR | request_failed | http_5xx | orders | 1508 | 302/1120/4326 | 503 | POST /checkout failed with 503 (http_5xx)\nev-27 | +4.5 | +180.0 | gateway | app | ERROR | upstream_error | http_5xx | orders | 4304 | 1/2/21 | 503 | HTTP 503 from orders /orders (attempt 3/3)\nev-28 | +4.5 | +180.0 | orders | app | WARN | overload | overload | - | 4304 | 0/0/0 | 503 | Rejected POST /orders: 40 requests in flight (limit 40)\nev-29 | +6.5 | +181.9 | orders | app | ERROR | request_failed | timeout | inventory | 1120 | 6304/6310/6329 | 504 | POST /orders failed with 504 (timeout)\nev-30 | +10.9 | +30.4 | gateway | app | ERROR | request_failed | timeout | orders | 42 | 2304/4071/4314 | 504 | POST /checkout failed with 504 (timeout)\nev-31 | +36.2 | +49.4 | gateway | app | ERROR | request_failed | timeout | orders | 24 | 2307/3977/4328 | 504 | POST /checkout failed with 504 (timeout)\nev-32 | +55.3 | +55.7 | gateway | app | ERROR | request_failed | timeout | orders | 10 | 2310/3908/4310 | 504 | POST /checkout failed with 504 (timeout)\nev-33 | +61.0 | +181.9 | gateway | app | ERROR | request_failed | timeout | orders | 225 | 2303/3641/6314 | 504 | POST /checkout failed with 504 (timeout)\nev-34 | +180.0 | +182.1 | orders | app | WARN | slow_request | none | - | 25 | 2104/2900/4312 | 200 | POST /orders completed slowly in 2108 ms\nev-35 | +180.0 | +203.3 | inventory | app | INFO | request | none | - | 24 | 1/1/1 | 200 | GET /stock/sku-031 completed\nev-36 | +180.0 | +182.1 | gateway | app | WARN | slow_request | none | - | 14 | 2106/2497/4310 | 200 | POST /checkout completed slowly in 2314 ms\nev-37 | +180.0 | +180.0 | orders | app | INFO | request | none | - | 1 | 9/9/9 | 200 | POST /orders completed\nev-38 | +180.1 | +180.1 | gateway | app | INFO | request | none | - | 1 | 111/111/111 | 200 | POST /checkout completed\nev-39 | +188.9 | +189.0 | gateway | app | INFO | request | none | - | 2 | 17/18/20 | 200 | POST /checkout completed\nev-40 | +199.0 | +199.0 | orders | app | INFO | request | none | - | 3 | 17/17/17 | 200 | POST /orders completed\nev-41 | +199.0 | +199.0 | gateway | app | INFO | request | none | - | 3 | 22/22/23 | 200 | POST /checkout completed\nev-42 | +208.3 | +209.1 | inventory | app | INFO | request | none | - | 2 | 1/1/1 | 200 | GET /stock/sku-046 completed\nev-43 | +215.7 | +296.5 | inventory | app | INFO | request | none | - | 75 | 1/1/1 | 200 | GET /stock/sku-041 completed\nev-44 | +255.2 | +255.2 | gateway | app | INFO | request | none | - | 2 | 16/16/16 | 200 | POST /checkout completed\n\nPropón la causa raíz siguiendo las reglas y el formato de respuesta indicados.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "hipotesis": {
+        "type": "array",
+        "description": "Exactamente tres hipótesis de causa raíz, ordenadas por rango (1 = más probable).",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rango": {
+              "type": "integer",
+              "description": "1, 2 o 3"
+            },
+            "componente": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "orders",
+                "inventory"
+              ]
+            },
+            "tipo_fallo": {
+              "type": "string",
+              "enum": [
+                "crash",
+                "latency",
+                "capacity",
+                "other"
+              ]
+            },
+            "descripcion": {
+              "type": "string",
+              "description": "Una frase que resume la hipótesis."
+            },
+            "evidencias": {
+              "type": "array",
+              "description": "Identificadores ev-NN de la línea temporal que sustentan la hipótesis.",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "rango",
+            "componente",
+            "tipo_fallo",
+            "descripcion",
+            "evidencias"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "explicacion": {
+        "type": "string",
+        "description": "Explicación breve en español de la hipótesis 1."
+      },
+      "sintomas_secundarios": {
+        "type": "array",
+        "description": "Identificadores ev-NN que son consecuencia del fallo y no su causa.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confianza": {
+        "type": "string",
+        "enum": [
+          "alta",
+          "media",
+          "baja"
+        ]
+      }
+    },
+    "required": [
+      "hipotesis",
+      "explicacion",
+      "sintomas_secundarios",
+      "confianza"
+    ],
+    "additionalProperties": false
+  },
+  "provider_params": {
+    "model": "qwen3:8b",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 10240,
+    "num_predict": 2048,
+    "think": false,
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "raw_output": "{\n  \"hipotesis\": [\n    {\n      \"rango\": 1,\n      \"componente\": \"orders\",\n      \"tipo_fallo\": \"capacity\",\n      \"descripcion\": \"El servicio orders se saturó debido a una alta carga de peticiones, lo que provocó que rechazara nuevas solicitudes con 503 (overload).\",\n      \"evidencias\": [\"ev-28\", \"ev-27\", \"ev-26\", \"ev-33\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-29\", \"ev-23\", \"ev-24\", \"ev-25\", \"ev-34\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-39\", \"ev-40\", \"ev-41\", \"ev-42\", \"ev-43\", \"ev-44\"]\n    },\n    {\n      \"rango\": 2,\n      \"componente\": \"inventory\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El servicio inventory experimentó una latencia elevada, lo que provocó timeouts en las llamadas salientes de orders, generando errores 504 y 503.\",\n      \"evidencias\": [\"ev-24\", \"ev-25\", \"ev-29\", \"ev-34\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-39\", \"ev-40\", \"ev-41\", \"ev-42\", \"ev-43\", \"ev-44\"]\n    },\n    {\n      \"rango\": 3,\n      \"componente\": \"gateway\",\n      \"tipo_fallo\": \"latency\",\n      \"descripcion\": \"El gateway experimentó una latencia elevada debido a la acumulación de errores en orders, lo que provocó timeouts y reintentos fallidos.\",\n      \"evidencias\": [\"ev-23\", \"ev-26\", \"ev-27\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-39\", \"ev-40\", \"ev-41\", \"ev-42\", \"ev-43\", \"ev-44\"]\n    }\n  ],\n  \"explicacion\": \"La causa raíz más probable es la saturación del servicio orders debido a una alta carga de peticiones. Esto se evidencia en el evento ev-28, donde orders rechaza peticiones con 503 debido a que tiene más de 40 en curso. Este fallo se propaga hacia gateway, que intenta reintentar las llamadas a orders, lo que genera timeouts y errores 504 (ev-23, ev-26, ev-30, ev-31, ev-32, ev-33). Además, la latencia en inventory (ev-24, ev-25) también contribuye a la acumulación de errores en orders, lo que agrava la situación.\",\n  \"sintomas_secundarios\": [\"ev-23\", \"ev-24\", \"ev-25\", \"ev-26\", \"ev-27\", \"ev-29\", \"ev-30\", \"ev-31\", \"ev-32\", \"ev-33\", \"ev-34\", \"ev-36\", \"ev-37\", \"ev-38\", \"ev-39\", \"ev-40\", \"ev-41\", \"ev-42\", \"ev-43\", \"ev-44\"],\n  \"confianza\": \"alta\"\n}",
+  "stop_reason": "stop",
+  "parsed_output": {
+    "hipotesis": [
+      {
+        "rango": 1,
+        "componente": "orders",
+        "tipo_fallo": "capacity",
+        "descripcion": "El servicio orders se saturó debido a una alta carga de peticiones, lo que provocó que rechazara nuevas solicitudes con 503 (overload).",
+        "evidencias": [
+          "ev-28",
+          "ev-27",
+          "ev-26",
+          "ev-33",
+          "ev-30",
+          "ev-31",
+          "ev-32",
+          "ev-29",
+          "ev-23",
+          "ev-24",
+          "ev-25",
+          "ev-34",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-39",
+          "ev-40",
+          "ev-41",
+          "ev-42",
+          "ev-43",
+          "ev-44"
+        ]
+      },
+      {
+        "rango": 2,
+        "componente": "inventory",
+        "tipo_fallo": "latency",
+        "descripcion": "El servicio inventory experimentó una latencia elevada, lo que provocó timeouts en las llamadas salientes de orders, generando errores 504 y 503.",
+        "evidencias": [
+          "ev-24",
+          "ev-25",
+          "ev-29",
+          "ev-34",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-39",
+          "ev-40",
+          "ev-41",
+          "ev-42",
+          "ev-43",
+          "ev-44"
+        ]
+      },
+      {
+        "rango": 3,
+        "componente": "gateway",
+        "tipo_fallo": "latency",
+        "descripcion": "El gateway experimentó una latencia elevada debido a la acumulación de errores en orders, lo que provocó timeouts y reintentos fallidos.",
+        "evidencias": [
+          "ev-23",
+          "ev-26",
+          "ev-27",
+          "ev-30",
+          "ev-31",
+          "ev-32",
+          "ev-33",
+          "ev-36",
+          "ev-37",
+          "ev-38",
+          "ev-39",
+          "ev-40",
+          "ev-41",
+          "ev-42",
+          "ev-43",
+          "ev-44"
+        ]
+      }
+    ],
+    "explicacion": "La causa raíz más probable es la saturación del servicio orders debido a una alta carga de peticiones. Esto se evidencia en el evento ev-28, donde orders rechaza peticiones con 503 debido a que tiene más de 40 en curso. Este fallo se propaga hacia gateway, que intenta reintentar las llamadas a orders, lo que genera timeouts y errores 504 (ev-23, ev-26, ev-30, ev-31, ev-32, ev-33). Además, la latencia en inventory (ev-24, ev-25) también contribuye a la acumulación de errores en orders, lo que agrava la situación.",
+    "sintomas_secundarios": [
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-26",
+      "ev-27",
+      "ev-29",
+      "ev-30",
+      "ev-31",
+      "ev-32",
+      "ev-33",
+      "ev-34",
+      "ev-36",
+      "ev-37",
+      "ev-38",
+      "ev-39",
+      "ev-40",
+      "ev-41",
+      "ev-42",
+      "ev-43",
+      "ev-44"
+    ],
+    "confianza": "alta"
+  },
+  "validation": {
+    "status": "grounded",
+    "issues": [],
+    "cited_ids": [
+      "ev-28",
+      "ev-27",
+      "ev-26",
+      "ev-33",
+      "ev-30",
+      "ev-31",
+      "ev-32",
+      "ev-29",
+      "ev-23",
+      "ev-24",
+      "ev-25",
+      "ev-34",
+      "ev-36",
+      "ev-37",
+      "ev-38",
+      "ev-39",
+      "ev-40",
+      "ev-41",
+      "ev-42",
+      "ev-43",
+      "ev-44"
+    ],
+    "missing_ids": []
+  },
+  "usage": {
+    "input_tokens": 3609,
+    "output_tokens": 848,
+    "duration_s": 46.396
+  },
+  "timeline_stats": {
+    "raw_events": 33927,
+    "after_filter": 19868,
+    "aggregated": 44,
+    "in_timeline": 44,
+    "truncated": 0
+  },
+  "error": null
+}

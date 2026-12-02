@@ -1,0 +1,10 @@
+{
+  "incident_id": "E1-05",
+  "method": "baseline_b",
+  "verdict": {
+    "component": "inventory",
+    "fault_type": "crash"
+  },
+  "evidence_event": "ev-29",
+  "rule": "primer evento anómalo tras t0: ev-29 (inventory, k8s:ScalingReplicaSet, none)"
+}

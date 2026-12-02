@@ -1,0 +1,19 @@
+# HPA del servicio B (E3): 1–3 réplicas según la CPU media sobre la request (250m).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: orders
+  namespace: app
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: orders}
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+  behavior:
+    # Bajada rápida para poder restablecer el estado inicial entre repeticiones.
+    scaleDown:
+      stabilizationWindowSeconds: 60

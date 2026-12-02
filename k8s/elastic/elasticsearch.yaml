@@ -1,0 +1,54 @@
+# Elasticsearch y Kibana gestionados por el operador ECK (instalado con `make eck`).
+# Un único nodo, sin réplicas y con memoria acotada (RNF: equipo de 16 GB).
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: tottem
+  namespace: elastic
+spec:
+  version: 8.19.3
+  http:
+    tls:
+      selfSignedCertificate:
+        # Permite verificar el certificado desde el equipo vía port-forward (make es-forward).
+        subjectAltNames: [{dns: localhost}, {ip: 127.0.0.1}]
+  nodeSets:
+    - name: default
+      count: 1
+      config:
+        node.store.allow_mmap: false
+        # Un solo nodo: los índices nuevos no deben esperar réplicas.
+        cluster.routing.allocation.disk.threshold_enabled: false
+        # Sin machine learning: su proceso nativo hacía superar el límite de memoria (OOMKilled).
+        xpack.ml.enabled: false
+      podTemplate:
+        spec:
+          containers:
+            - name: elasticsearch
+              env:
+                - {name: ES_JAVA_OPTS, value: "-Xms1g -Xmx1g"}
+              resources:
+                requests: {memory: 3Gi, cpu: 500m}
+                limits: {memory: 3Gi}
+      volumeClaimTemplates:
+        - metadata: {name: elasticsearch-data}
+          spec:
+            accessModes: [ReadWriteOnce]
+            resources: {requests: {storage: 10Gi}}
+---
+apiVersion: kibana.k8s.elastic.co/v1
+kind: Kibana
+metadata:
+  name: tottem
+  namespace: elastic
+spec:
+  version: 8.19.3
+  count: 1
+  elasticsearchRef: {name: tottem}
+  podTemplate:
+    spec:
+      containers:
+        - name: kibana
+          resources:
+            requests: {memory: 768Mi, cpu: 200m}
+            limits: {memory: 1Gi}

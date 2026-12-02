@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "properties": {
+    "hipotesis": {
+      "type": "array",
+      "description": "Exactamente tres hipótesis de causa raíz, ordenadas por rango (1 = más probable).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rango": {
+            "type": "integer",
+            "description": "1, 2 o 3"
+          },
+          "componente": {
+            "type": "string",
+            "enum": [
+              "gateway",
+              "orders",
+              "inventory"
+            ]
+          },
+          "tipo_fallo": {
+            "type": "string",
+            "enum": [
+              "crash",
+              "latency",
+              "capacity",
+              "other"
+            ]
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "Una frase que resume la hipótesis."
+          },
+          "evidencias": {
+            "type": "array",
+            "description": "Identificadores ev-NN de la línea temporal que sustentan la hipótesis.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rango",
+          "componente",
+          "tipo_fallo",
+          "descripcion",
+          "evidencias"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "explicacion": {
+      "type": "string",
+      "description": "Explicación breve en español de la hipótesis 1."
+    },
+    "sintomas_secundarios": {
+      "type": "array",
+      "description": "Identificadores ev-NN que son consecuencia del fallo y no su causa.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "confianza": {
+      "type": "string",
+      "enum": [
+        "alta",
+        "media",
+        "baja"
+      ]
+    }
+  },
+  "required": [
+    "hipotesis",
+    "explicacion",
+    "sintomas_secundarios",
+    "confianza"
+  ],
+  "additionalProperties": false
+}

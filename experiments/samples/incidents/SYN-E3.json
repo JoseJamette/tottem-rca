@@ -1,0 +1,23 @@
+{
+  "schema_version": "1",
+  "incident_id": "SYN-E3",
+  "scenario": "E3",
+  "name": "Capacidad / escalado (sintético)",
+  "t0": "2026-11-20T10:00:00Z",
+  "window_start": "2026-11-20T09:58:00Z",
+  "window_end": "2026-11-20T10:06:00Z",
+  "ground_truth": {
+    "component": "orders",
+    "fault_type": "capacity"
+  },
+  "action": {
+    "description": "simulación",
+    "params": {
+      "rps": 5.0,
+      "seed": 7
+    },
+    "started_at": "2026-11-20T10:00:00Z",
+    "ended_at": null
+  },
+  "notes": "Datos sintéticos generados por rca.synthetic; no proceden del clúster."
+}

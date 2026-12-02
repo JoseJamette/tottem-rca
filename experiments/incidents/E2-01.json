@@ -1,0 +1,25 @@
+{
+  "schema_version": "1",
+  "incident_id": "E2-01",
+  "scenario": "E2",
+  "name": "Latencia inducida",
+  "t0": "2026-12-01T17:11:18.179195Z",
+  "window_start": "2026-12-01T17:09:18.179195Z",
+  "window_end": "2026-12-01T17:16:18.179195Z",
+  "ground_truth": {
+    "component": "inventory",
+    "fault_type": "latency"
+  },
+  "action": {
+    "description": "inject_delay",
+    "params": {
+      "action": "inject_delay",
+      "target": "inventory",
+      "delay_ms": 2500,
+      "duration_s": 180
+    },
+    "started_at": "2026-12-01T17:11:18.179195Z",
+    "ended_at": "2026-12-01T17:14:18.647722Z"
+  },
+  "notes": ""
+}

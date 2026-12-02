@@ -1,0 +1,27 @@
+# Descripción estática de la arquitectura que recibe el LLM (4.2.5).
+# Describe el sistema observado; no menciona escenarios, fallos inyectados ni causas.
+version: "1"
+services:
+  gateway:
+    role: "Pasarela (servicio A). Recibe las compras de los clientes (POST /checkout) e invoca a orders."
+    calls: [orders]
+    replicas: "1"
+  orders:
+    role: "Pedidos (servicio B). Valida el pedido (trabajo de CPU) y consulta la disponibilidad a inventory."
+    calls: [inventory]
+    replicas: "1 a 3, con HorizontalPodAutoscaler por CPU (objetivo 70 % sobre 250m)"
+    notes: "Rechaza peticiones con 503 (evento overload) si tiene más de 40 en curso."
+  inventory:
+    role: "Inventario (servicio C). Devuelve la disponibilidad de un producto desde memoria."
+    calls: []
+    replicas: "1"
+policies:
+  timeout_s: 2
+  retries: "hasta 2 reintentos (3 intentos) con espera exponencial de 0,1 s y 0,2 s, también ante 5xx"
+  slow_request_ms: 1000
+  logging: >
+    Cada servicio registra un evento por petición entrante terminada (INFO correcta, WARN si
+    tarda más de 1000 ms, ERROR si responde 5xx) y un evento ERROR por cada intento fallido de
+    llamada saliente, con el servicio invocado en "upstream". Los eventos de Kubernetes
+    (pods, réplicas, HPA, sondas) proceden del orquestador, no de la aplicación.
+platform: "Kubernetes de un solo nodo (reloj común para todos los pods)."

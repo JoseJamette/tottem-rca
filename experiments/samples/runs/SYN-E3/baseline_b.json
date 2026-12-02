@@ -1,0 +1,10 @@
+{
+  "incident_id": "SYN-E3",
+  "method": "baseline_b",
+  "verdict": {
+    "component": "orders",
+    "fault_type": "capacity"
+  },
+  "evidence_event": "ev-34",
+  "rule": "primer evento anómalo tras t0: ev-34 (orders, overload, overload)"
+}

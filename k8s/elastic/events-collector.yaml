@@ -1,0 +1,59 @@
+# Recolector de eventos de Kubernetes del espacio de nombres "app" → índice k8s-events-*.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: events-collector
+  namespace: elastic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: events-reader
+  namespace: app
+rules:
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: events-collector
+  namespace: app
+subjects:
+  - {kind: ServiceAccount, name: events-collector, namespace: elastic}
+roleRef: {kind: Role, name: events-reader, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: events-collector
+  namespace: elastic
+  labels: {app: events-collector}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: events-collector}}
+  template:
+    metadata:
+      labels: {app: events-collector}
+    spec:
+      serviceAccountName: events-collector
+      containers:
+        - name: collector
+          image: tottem/events-collector:dev
+          imagePullPolicy: Never
+          env:
+            - {name: WATCH_NAMESPACE, value: app}
+            - {name: SERVICES, value: "gateway,orders,inventory"}
+            - {name: ES_URL, value: "https://tottem-es-http.elastic.svc:9200"}
+            - {name: ES_USER, value: elastic}
+            - name: ES_PASSWORD
+              valueFrom: {secretKeyRef: {name: tottem-es-elastic-user, key: elastic}}
+            - {name: ES_CA_CERTS, value: /mnt/es-ca/ca.crt}
+          volumeMounts: [{name: es-ca, mountPath: /mnt/es-ca, readOnly: true}]
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+      volumes:
+        - name: es-ca
+          secret: {secretName: tottem-es-http-certs-public}
