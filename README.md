@@ -15,9 +15,37 @@ opcionalmente, la API de Anthropic.
 - Plan de ingeniería, método de RCA e hitos: [`docs/plan.md`](docs/plan.md)
 - Contratos de datos: [`docs/contratos-de-datos.md`](docs/contratos-de-datos.md)
 
-![Interfaz con un incidente sintético](docs/ui-syn-e2.png)
+![Interfaz con el análisis real del incidente E2-02](docs/screens/demo/E2-02-ui-top.png)
 
-*Captura con datos sintéticos y una respuesta de ejemplo escrita a mano; no es un resultado.*
+*Análisis real del incidente E2-02 (latencia inducida en inventory) con `qwen3:8b` en local.*
+
+## Resultados en una tabla
+
+Ejecución real del 1-12-2026: 15 incidentes (E1–E3 × 5) y 75 análisis con `qwen3:8b`.
+Detalle en [`experiments/results/ollama__qwen3-8b/summary.md`](experiments/results/ollama__qwen3-8b/summary.md).
+
+| Escenario | Causa real | Reducción de eventos | LLM top-1 componente | LLM top-3 comp.+tipo | Línea base B componente |
+|---|---|---|---|---|---|
+| E1 caída de pod | inventory / crash | 99,8 % | 25/25 (100 %) | 25/25 (100 %) | 5/5 (100 %) |
+| E2 latencia | inventory / latency | 99,9 % | 10/25 (40 %) | 25/25 (100 %) | 0/5 (0 %) |
+| E3 capacidad | orders / capacity | 99,8 % | 16/25 (64 %) | 16/25 (64 %) | 1/5 (20 %) |
+| **Total** | | **99,8 %** | **51/75 (68 %)** | **66/75 (88 %)** | **6/15 (40 %)** |
+
+## Demostración en 1 minuto (sin clúster ni GPU)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && make install
+make demo   # abre http://localhost:8501/?incidente=E2-02&rep=1&investigador=1
+```
+
+La URL admite `incidente`, `rep`, `investigador`, `solo_citadas` y `datos=muestras`, así
+que cada vista de la demo es un enlace. El guion completo, el plan B y las preguntas
+probables del tribunal están en [`docs/demo.md`](docs/demo.md). `make screens` regenera
+las capturas de [`docs/screens/demo/`](docs/screens/demo/) de forma reproducible.
+
+| E1-01 · caída de pod | E3-01 · capacidad (modo investigador) | E3-04 · respuesta cortada |
+|---|---|---|
+| ![](docs/screens/demo/E1-01-ui.png) | ![](docs/screens/demo/E3-01-ui-researcher.png) | ![](docs/screens/demo/E3-04-ui-invalid.png) |
 
 ## Estructura
 
