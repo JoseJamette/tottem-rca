@@ -7,6 +7,10 @@ temporal. Por defecto oculta la causa real y la línea base B, para poder usarla
 la prueba de usabilidad; el «modo investigador» las muestra.
 
 Ejecución:  streamlit run ui/app.py
+
+Parámetros de URL opcionales, para demostraciones y capturas reproducibles:
+``?datos=muestras&incidente=E2-02&rep=1&investigador=1&solo_citadas=0``. Solo fijan
+los valores iniciales de los controles; no cambian el comportamiento de la interfaz.
 """
 
 from __future__ import annotations
@@ -96,12 +100,34 @@ def timeline_chart(df: pd.DataFrame) -> alt.Chart:
     return (bars + starts + t0_rule).properties(height=260)
 
 
+# ----------------------------------------------------------------------------- parámetros de URL
+QP = st.query_params
+
+
+def qp_flag(name: str) -> bool | None:
+    value = QP.get(name)
+    return None if value is None else value.lower() in {"1", "true", "si", "sí", "yes"}
+
+
+def qp_index(options: list, key, wanted: str | None) -> int:
+    if wanted:
+        for i, option in enumerate(options):
+            if key(option) == wanted:
+                return i
+    return 0
+
+
 # ----------------------------------------------------------------------------- barra lateral
 st.sidebar.title("🔎 tottem-rca")
 data_options = {"Experimentos reales": REPO_ROOT / "experiments",
                 "Muestras sintéticas": REPO_ROOT / "experiments" / "samples"}
 has_real = bool(list_incidents(data_options["Experimentos reales"] / "incidents"))
-data_label = st.sidebar.radio("Datos", list(data_options), index=0 if has_real else 1,
+default_data = 0 if has_real else 1
+if QP.get("datos") in {"muestras", "sinteticos"}:
+    default_data = 1
+elif QP.get("datos") == "reales":
+    default_data = 0
+data_label = st.sidebar.radio("Datos", list(data_options), index=default_data,
                               help="Las muestras sintéticas no son resultados experimentales.")
 settings = settings_for(data_options[data_label])
 incidents = list_incidents(settings.incidents_dir)
@@ -110,8 +136,9 @@ if not incidents:
     st.stop()
 
 incident = st.sidebar.selectbox("Incidente", incidents,
+                                index=qp_index(incidents, lambda i: i.incident_id, QP.get("incidente")),
                                 format_func=lambda i: f"{i.incident_id} · {i.t0:%Y-%m-%d %H:%M:%S} UTC")
-researcher = st.sidebar.toggle("Modo investigador", value=False,
+researcher = st.sidebar.toggle("Modo investigador", value=bool(qp_flag("investigador")),
                                help="Muestra la causa real y la línea base B (ocultas en la prueba de usabilidad).")
 rebuild = st.sidebar.button("Recalcular línea temporal", help="Vuelve a extraer y correlacionar los eventos")
 
@@ -120,7 +147,10 @@ timeline = get_timeline(str(settings.experiments_dir), incident.incident_id, reb
 st.sidebar.divider()
 runs = load_runs(settings.runs_dir, incident.incident_id)
 run_labels = {f"{r.provider}/{r.model} · rep {r.repetition} · {r.created_at:%H:%M:%S}": r for r in runs}
-choice = st.sidebar.selectbox("Análisis guardado", ["—"] + list(run_labels)[::-1])
+run_options = ["—"] + list(run_labels)[::-1]
+run_index = qp_index(run_options, lambda label: f"{run_labels[label].repetition}" if label in run_labels else "",
+                     QP.get("rep"))
+choice = st.sidebar.selectbox("Análisis guardado", run_options, index=run_index)
 if st.sidebar.button(f"Analizar ahora con {settings.llm_provider}", type="primary"):
     try:
         with st.spinner("Consultando al modelo…"):
@@ -184,7 +214,9 @@ st.altair_chart(timeline_chart(df), width="stretch")
 st.caption("Barras: duración de cada ráfaga agregada. Rombos: eventos citados como evidencia. "
            "Línea discontinua: instante de la alerta (t0).")
 
-only_cited = st.toggle("Mostrar solo las evidencias citadas", value=bool(cited))
+only_cited_qp = qp_flag("solo_citadas")
+only_cited = st.toggle("Mostrar solo las evidencias citadas",
+                       value=bool(cited) if only_cited_qp is None else only_cited_qp and bool(cited))
 view = df[df["citado"]] if only_cited and cited else df
 st.dataframe(view.drop(columns=["citado"]), hide_index=True, width="stretch",
              column_config={"mensaje": st.column_config.TextColumn(width="large")})

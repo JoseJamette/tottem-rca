@@ -5,7 +5,7 @@ MINIKUBE_MEMORY ?= 12g
 PY              ?= python3
 
 .PHONY: help install test lint cluster eck build deploy-elastic setup-es deploy-app \
-        es-forward kibana-forward es-password es-ca scenario ui
+        es-forward kibana-forward es-password es-ca scenario ui demo screens
 
 help:  ## Lista las órdenes
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-16s %s\n", $$1, $$2}'
@@ -71,3 +71,10 @@ scenario:  ## Ejecuta un escenario: make scenario S=E2 RUN=1
 
 ui:  ## Interfaz Streamlit
 	streamlit run ui/app.py
+
+# --- Defensa ----------------------------------------------------------------------
+demo:  ## Interfaz con los datos reales guardados, sin clúster ni LLM (ver docs/demo.md)
+	streamlit run ui/app.py --server.headless true --browser.gatherUsageStats false --client.toolbarMode viewer
+
+screens:  ## Regenera las capturas de docs/screens/demo (requiere el extra [docs])
+	$(PY) experiments/tools/demo_screens.py
